@@ -1,0 +1,12 @@
+{
+  "port": 5239,
+  "max_bars": 5000,
+  "db_connection_string": "sqlite:///local_cache.db",
+  "tv_username": "",
+  "tv_password": "",
+  "allowed_origins": ["null"],
+  "api_key": "REPLACE_WITH_A_LONG_RANDOM_KEY",
+  "tv_calls_per_hour": 400,
+  "cache_retention_days": 30,
+  "enable_debug_endpoint": false
+}

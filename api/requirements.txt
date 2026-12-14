@@ -1,0 +1,5 @@
+fastapi
+uvicorn
+pandas
+sqlalchemy
+https://github.com/rongardF/tvdatafeed/archive/refs/heads/main.zip
