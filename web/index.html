@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bfzRyB1hh6VqWvmQWoH2SBakJvS9v54DrryPZAUla8A='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src data: blob: https:; connect-src http://localhost:* http://127.0.0.1:* https://api.binance.com https://api.twelvedata.com https://api.open-meteo.com https://geocoding-api.open-meteo.com https://date.nager.at wss://data.tradingview.com https://*.workers.dev; frame-src https://www.tradingview-widget.com https://*.tradingview.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'; manifest-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wgsNE3HFwjXIerBkhQtieRmtVQyiZgUiMWeircUWsKk='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src data: blob: https:; connect-src http://localhost:* http://127.0.0.1:* https://api.binance.com https://api.twelvedata.com https://api.open-meteo.com https://geocoding-api.open-meteo.com https://date.nager.at wss://data.tradingview.com https://*.workers.dev; frame-src https://www.tradingview-widget.com https://*.tradingview.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'; manifest-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Finance Dash</title>
@@ -164,9 +164,9 @@ a { color: inherit; }
 .prefs option { color: #18212b; background: #ffffff; }
 .content {
   min-width: 0; padding-block: 28px 40px; padding-left: 28px;
-  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-right: max(28px, env(safe-area-inset-right, 0px));
 }
-.view { max-width: 1180px; display: grid; gap: 24px; }
+.view { max-width: 1180px; width: 100%; margin-inline: auto; display: grid; gap: 24px; }
 @media (max-width: 760px) {
   .app { grid-template-columns: minmax(0, 1fr); }
   .side {
@@ -1247,7 +1247,7 @@ export default {
 </script>
 <script>
 /* File version: shown in Settings and in the console, to check which version is running. */
-const FD_VERSION = "2026-12-14.3";
+const FD_VERSION = "2026-12-21.5";
 document.addEventListener("DOMContentLoaded", () => { const v = document.getElementById("fdVersion"); if (v) v.textContent = "Finance Dash · version " + FD_VERSION; });
 console.info("Finance Dash version " + FD_VERSION);
 
@@ -1411,7 +1411,7 @@ function t(key, vars) {
   let s = key.split(".").reduce((o, k) => (o ? o[k] : undefined), T[lang]);
   if (s == null) s = key.split(".").reduce((o, k) => (o ? o[k] : undefined), T.en);
   if (s == null) s = key.split(".").reduce((o, k) => (o ? o[k] : undefined), T.fr) || key;
-  if (vars) for (const k in vars) s = s.replace("{" + k + "}", vars[k]);
+  if (vars) for (const k in vars) s = s.split("{" + k + "}").join(String(vars[k]));
   return s;
 }
 const regionNames = {};
@@ -1994,6 +1994,7 @@ const STYLES = ["1", "9", "8", "0", "2", "3"];
 const STUDIES = ["STD;SMA", "STD;EMA", "STD;Bollinger_Bands", "STD;RSI", "STD;MACD", "STD;Stochastic"];
 const SYM_RE = /^[A-Z0-9_!.]+:[A-Z0-9_!.\/\-]+$/i;
 let charts = load("hm.charts", null);
+if (Array.isArray(charts)) charts = charts.filter(c => c && typeof c.symbol === "string");
 if (!Array.isArray(charts)) charts = [{ id: "c" + Date.now(), symbol: "NASDAQ:AAPL", desc: "Apple Inc.", country: "US", type: "stock", interval: "D", style: "1", studies: [] }];
 const saveCharts = () => save("hm.charts", charts);
 const chartsBox = document.getElementById("charts");
@@ -2605,8 +2606,9 @@ const BK_KEYS = ["hm.dataUrl", "hm.dataKey", "hm.pfRefresh", "hm3.cities", "hm.h
 document.getElementById("bkExport").onclick = () => {
   saveCities(); saveCharts(); save("hm.h12", h12); save("hm.theme", theme); save("hm.lang", lang); saveWatch(); savePf(); saveAlerts(); save("hm.eco", eco); save("hm.heat", heat);
   const data = {};
-  for (const k of BK_KEYS) { try { const v = localStorage.getItem(k); if (v != null) data[k] = JSON.parse(v); } catch (e) {} }
-  if (document.getElementById("bkKey").checked && tdKey) data["hm.tdkey"] = tdKey;
+  const withKeys = document.getElementById("bkKey").checked;
+  for (const k of BK_KEYS) { if (k === "hm.dataKey" && !withKeys) continue; try { const v = localStorage.getItem(k); if (v != null) data[k] = JSON.parse(v); } catch (e) {} }
+  if (withKeys && tdKey) data["hm.tdkey"] = tdKey;
   const payload = { app: "Finance Dash", version: 1, exported: new Date().toISOString(), data };
   try {
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
@@ -2628,6 +2630,14 @@ document.getElementById("bkFile").addEventListener("change", e => {
     let j = null;
     try { j = JSON.parse(r.result); } catch (err) {}
     if (!j || j.app !== "Finance Dash" || !j.data || typeof j.data !== "object") { flash("bkMsg", t("bkBad"), true); return; }
+    // Each value must have the expected type: a malformed file must not break the page at its next start
+    const isArr = Array.isArray, isObj = v => v && typeof v === "object" && !Array.isArray(v), isStr = v => typeof v === "string";
+    const BK_TYPES = { "hm.dataUrl": v => isStr(v) && (!v || /^https:\/\/[^\s"'<>]+$/.test(v)), "hm.dataKey": isStr, "hm.pfRefresh": v => isFinite(+v),
+      "hm3.cities": isArr, "hm.h12": v => typeof v === "boolean", "hm.charts": isArr, "hm.theme": isStr, "hm.lang": v => isStr(v) && !!T[v], "hm.view": isStr,
+      "hm.watch": isArr, "hm.portfolios": isArr, "hm.assets": isArr, "hm.eco": isObj, "hm.news": isStr, "hm.heat": isObj, "hm.screener": isStr,
+      "hm.mkAll": v => typeof v === "boolean", "hm.alerts": isObj };
+    const bad = BK_KEYS.filter(k => k in j.data && !(BK_TYPES[k] || (() => true))(j.data[k]));
+    if (bad.length) { flash("bkMsg", t("bkBad") + " (" + bad.join(", ") + ")", true); return; }
     for (const k of BK_KEYS) if (k in j.data) save(k, j.data[k]);
     if (typeof j.data["hm.tdkey"] === "string" && j.data["hm.tdkey"].trim()) save("hm.tdkey", j.data["hm.tdkey"].trim());
     flash("bkMsg", t("bkImported"));
@@ -2983,6 +2993,19 @@ async function apiHistory(exchange, symbol, start, end, interval) {
   if (!r.ok || !j) throw new Error("HTTP " + r.status);
   return j;
 }
+/* Day of a daily candle: its date in the exchange's own time zone for stock exchanges (Sydney or Tokyo
+   candles are stamped the previous evening in UTC), UTC for currencies, cryptos, rates and indicators. */
+const dayFmt = {};
+function candleDayFn(a, iv) {
+  let mk = null; try { mk = marketOfChart(a); } catch (e) {}
+  const m = mk && MARKETS[mk];
+  if (iv !== "DAY_1" || !m || m.special || !m.tz) return dayNum;
+  const f = dayFmt[m.tz] || (dayFmt[m.tz] = new Intl.DateTimeFormat("en-CA", { timeZone: m.tz, year: "numeric", month: "2-digit", day: "2-digit" }));
+  return s => {
+    const ms = Date.parse(String(s).replace(" ", "T").replace(/ ([+-]\d{2}:\d{2})$/, "$1"));
+    return isFinite(ms) ? dayNum(f.format(new Date(ms))) : dayNum(s);
+  };
+}
 async function fetchApi(a, bars, interval) {
   const iv = interval || FD_API.interval || "DAY_1";
   const ex = exOf(a), code = codeOf(a);
@@ -3003,12 +3026,16 @@ async function fetchApi(a, bars, interval) {
       const e = (j.Errors || [])[0] || {};
       throw e.Code === "NO_DATA" ? fdErr("notfound") : Object.assign(new Error(e.Message || e.Code || t("err_unknown")), { code: e.Code || "api" });
     }
-    const byDay = new Map();
+    const byDay = new Map(), dayOf = candleDayFn(a, iv);
     (Array.isArray(j.Result) ? j.Result : []).forEach(b => {
       const c = b && b.close != null ? +b.close : NaN;
-      if (b && b.datetime && isFinite(c)) byDay.set(dayNum(b.datetime), c);
+      if (b && b.datetime && isFinite(c)) byDay.set(dayOf(b.datetime), c);
     });
-    const pts = [...byDay.entries()].sort((x, y) => x[0] - y[0]).slice(-Math.max(bars, 2));
+    // Kept by date, not by count: some series (FX_IDC…) have weekend candles, so "bars" candles
+    // would cover fewer days than asked for and miss old purchase dates.
+    const all = [...byDay.entries()].sort((x, y) => x[0] - y[0]), sd = Math.floor(start.getTime() / 86400000);
+    let pts = all.filter(p => p[0] >= sd);
+    if (pts.length < 2) pts = all.slice(-2);
     if (!pts.length) throw fdErr("nodata");
     return normCur(apiCurrency(a), pts);
   })();
@@ -3155,25 +3182,54 @@ function closedSinceMs(a) {
     return Date.now() - (since - CLOSE_GRACE_MIN) * 60000;     // time from which a price is "final"
   } catch (e) { return null; }
 }
+/* Cached series of the same symbol and interval, whatever the number of bars asked for
+   (a history fetched for 400 bars also answers a request for 10). min = smallest bar count accepted. */
+function pxCached(sym, iv, min) {
+  const suf = iv !== "DAY_1" ? "|" + iv : "", out = [];
+  const ok = k => { const r = k.slice(sym.length + 1); const n = suf ? (r.endsWith(suf) ? +r.slice(0, -suf.length) : NaN) : +r; return isFinite(n) && n >= min; };
+  const seen = new Set();
+  const add = k => { if (seen.has(k) || !k.startsWith(sym + "|") || !ok(k)) return; seen.add(k); const m = pxMem[k] || load("hm.px." + k, null); if (m && m.pts && m.pts.length) out.push([k, m]); };
+  Object.keys(pxMem).forEach(add);
+  try { Object.keys(localStorage).filter(k => k.startsWith("hm.px.")).forEach(k => add(k.slice(6))); } catch (e) {}
+  return out.sort((x, y) => y[1].t - x[1].t); // newest first
+}
+/* Every cached length of a series joined (newer values win): the longest history and the latest price.
+   Used when the source fails, flagged stale. */
+function pxJoined(sym, iv) {
+  const all = pxCached(sym, iv || "DAY_1", 1).reverse();
+  if (!all.length) return null;
+  return Object.assign(all.reduce((o, [, m]) => fxMerge(o, m), null), { stale: true });
+}
 async function getDaily(a, force, bars, interval, ttl) {
   bars = bars || 10;
   const iv = interval || "DAY_1";
   const key = a.symbol + "|" + bars + (iv !== "DAY_1" ? "|" + iv : "");
   const closedAt = closedSinceMs(a);
+  // a.needDay: the history must go back to that day (exchange rate at an old purchase date), otherwise it is fetched again
+  const fits = m => a.needDay == null || (m.pts.length && m.pts[0][0] <= a.needDay + 4) || (m.from != null && m.from <= a.needDay); // from: all the history there is
   if (closedAt != null) {
-    const m = pxMem[key] || load("hm.px." + key, null);
-    if (m && m.pts && m.t >= closedAt) { pxMem[key] = m; m.closed = true; pxStats.closed++; return m; } // market closed: no call
+    // market closed: no call if a series fetched after the close exists (any length at least the one asked for)
+    const c = pxCached(a.symbol, iv, bars).find(([, m]) => m.t >= closedAt && fits(m));
+    if (c) { const m = c[1]; pxMem[key] = m; m.closed = true; pxStats.closed++; return m; }
   }
   if (!force) {
     const m = pxMem[key] || load("hm.px." + key, null);
-    if (m && m.pts && Date.now() - m.t < Math.max(PX_TTL_MIN, ttl || pfRefreshMs())) { pxMem[key] = m; pxStats.cache++; return m; }
+    if (m && m.pts && fits(m) && Date.now() - m.t < Math.max(PX_TTL_MIN, ttl || pfRefreshMs())) { pxMem[key] = m; pxStats.cache++; return m; }
   }
   if (pxPending[key]) return pxPending[key];
   pxPending[key] = (async () => {
     try {
       let d;
-      try { d = await fetchDaily(a, bars, iv); pxStats.api++; } catch (e) { pxStats.err++; throw e; }
+      try { d = await fetchDaily(a, bars, iv); pxStats.api++; }
+      catch (e) {
+        pxStats.err++;
+        // Failure (service stopped, market closed on TradingView's side…): the last known series is kept, if long enough
+        const c = pxJoined(a.symbol, iv);
+        if (c) { if (!isFatal(e)) { pxMem[key] = c; return c; } e.cached = c; } // fatal: the caller stops, but can still show it
+        throw e;
+      }
       const obj = { t: Date.now(), cur: d.cur, pts: d.pts };
+      if (a.needDay != null && !fits(obj)) obj.from = a.needDay; // the source has nothing older: do not ask again
       pxMem[key] = obj;
       try { localStorage.setItem("hm.px." + key, JSON.stringify(obj)); } catch (e) { purgePx(); }
       return obj;
@@ -3182,13 +3238,21 @@ async function getDaily(a, force, bars, interval, ttl) {
   return pxPending[key];
 }
 function purgePx() { try { Object.keys(localStorage).filter(k => k.startsWith("hm.px.")).forEach(k => localStorage.removeItem(k)); } catch (e) {} }
-async function getFx(from, to, bars) {
+async function getFx(from, to, bars, needDay) {
   if (!from || !to || from === to) return null;
-  try { return await getDaily({ symbol: "FX_IDC:" + from + to }, false, bars); }
+  try { return await getDaily({ symbol: "FX_IDC:" + from + to, needDay }, false, bars); }
   catch (e) {
-    const inv = await getDaily({ symbol: "FX_IDC:" + to + from }, false, bars);
+    const inv = await getDaily({ symbol: "FX_IDC:" + to + from, needDay }, false, bars);
     return { t: inv.t, cur: to, pts: inv.pts.map(p => [p[0], 1 / p[1]]) };
   }
+}
+/* Joins two exchange-rate series (by day; the newer values win), so a short recent series never
+   replaces the long history needed for old purchase dates. */
+function fxMerge(old, nw) {
+  if (!old || !old.pts || !old.pts.length) return nw;
+  if (!nw || !nw.pts || !nw.pts.length) return old;
+  const m = new Map(old.pts); nw.pts.forEach(([k, v]) => m.set(k, v));
+  return Object.assign({}, nw, { pts: [...m.entries()].sort((a, b) => a[0] - b[0]) });
 }
 function valAt(pts, day) {
   if (!pts || !pts.length) return null;
@@ -3269,6 +3333,7 @@ function redrawCanvases() { document.querySelectorAll(".cvs").forEach(b => { if 
    1. Watchlist
    ========================================================= */
 let watch = load("hm.watch", null);
+if (Array.isArray(watch)) watch = watch.filter(w => w && typeof w.symbol === "string");
 if (!Array.isArray(watch)) watch = ["SP:SPX", "NASDAQ:NDX", "NASDAQ:AAPL", "FX:EURUSD", "TVC:GOLD", "BINANCE:BTCUSDT"].map(s => ASSETS.find(a => a.symbol === s)).filter(Boolean).map(assetOf);
 const saveWatch = () => save("hm.watch", watch);
 let watchMounted = false;
@@ -3440,9 +3505,15 @@ function showMarkets() { marketsVisible = true; $("mkQ").placeholder = t("mkSear
    7. Portfolios
    ========================================================= */
 let portfolios = load("hm.portfolios", []);
+if (!Array.isArray(portfolios)) portfolios = [];
+portfolios = portfolios.filter(pf => pf && typeof pf === "object" && typeof pf.id === "string").map(pf => Object.assign(pf, {
+  name: String(pf.name || ""), currency: typeof pf.currency === "string" ? pf.currency : "USD",
+  positions: (Array.isArray(pf.positions) ? pf.positions : []).filter(p => p && typeof p.symbol === "string" && isFinite(+p.qty) && isFinite(+p.buy)) }));
 const savePf = () => save("hm.portfolios", portfolios);
 /* Assets outside portfolios (apartment, savings…): a gross value in a currency, added to the total */
 let assets = load("hm.assets", []);
+if (!Array.isArray(assets)) assets = [];
+assets = assets.filter(a => a && typeof a === "object" && typeof a.id === "string");
 const saveAssets = () => save("hm.assets", assets);
 let assetsFolded = !!load("hm.assetsFolded", false);
 const PF_CURS = ["USD", "EUR", "GBP", "JPY", "CHF", "CAD"];
@@ -3520,23 +3591,48 @@ $("pfBody").addEventListener("change", e => {
 });
 $("pfFoldAll").onclick = () => { portfolios.forEach(pf => { pf.folded = true; }); savePf(); assetsFolded = true; save("hm.assetsFolded", true); renderPortfolio(); };
 $("pfUnfoldAll").onclick = () => { portfolios.forEach(pf => { pf.folded = false; }); savePf(); assetsFolded = false; save("hm.assetsFolded", false); renderPortfolio(); };
+/* Value of an exchange rate on a given day, or null if the series does not go back that far
+   (the old fallback "first known rate" silently gave a wrong amount invested). */
+function fxAt(pts, day) {
+  if (!pts || !pts.length || day < pts[0][0] - 4) return null; // up to 4 days of margin: weekends and holidays
+  return valAt(pts, day);
+}
+/* One holding, every amount in the portfolio currency.
+   Daily change = value now − value at the previous close, both converted at the exchange rate of their own day,
+   so the currency move is included. Holding bought during the last session: measured from the purchase;
+   bought after it: no change yet. A price older than a week (suspended, no data) gives no daily change. */
 function posRow(pf, pos) {
   const d = pfData[pos.symbol];
-  let price = null, prev = null, cur = null, src = "";
-  if (d && d.pts && d.pts.length) { price = d.pts[d.pts.length - 1][1]; prev = d.pts.length > 1 ? d.pts[d.pts.length - 2][1] : null; cur = d.cur; }
-  else if (pos.manual > 0) { price = pos.manual; cur = (d && d.cur) || pos.cur || pf.currency; src = "manual"; }
+  let price = null, prev = null, cur = null, src = "", lastDay = null, prevDay = null;
+  if (d && d.pts && d.pts.length) {
+    const n = d.pts.length;
+    [lastDay, price] = d.pts[n - 1];
+    if (n > 1) [prevDay, prev] = d.pts[n - 2];
+    cur = d.cur;
+  } else if (pos.manual > 0) { price = pos.manual; cur = (d && d.cur) || pos.cur || pf.currency; src = "manual"; }
   if (!cur) cur = pos.cur || pf.currency;
-  let fxNow = 1, fxBuy = 1;
+  const buyDay = pos.date ? dayNum(pos.date) : null;
+  let fxNow = 1, fxBuy = 1, fxPrev = 1;
   if (cur !== pf.currency) {
     const f = pfFx[cur + pf.currency];
-    if (f && f.pts) { fxNow = f.pts[f.pts.length - 1][1]; fxBuy = pos.date ? valAt(f.pts, dayNum(pos.date)) : fxNow; }
-    else { fxNow = null; fxBuy = null; }
+    if (f && f.pts && f.pts.length) {
+      fxNow = f.pts[f.pts.length - 1][1];
+      fxPrev = prevDay != null ? fxAt(f.pts, prevDay) : fxNow;
+      fxBuy = buyDay != null ? fxAt(f.pts, buyDay) : fxNow;
+    } else { fxNow = fxBuy = fxPrev = null; }
   }
   const value = price != null && fxNow != null ? pos.qty * price * fxNow : null;
   const invested = fxBuy != null ? pos.qty * pos.buy * fxBuy : null;
   const pl = value != null && invested != null ? value - invested : null;
-  const day = prev != null && fxNow != null && src !== "manual" ? pos.qty * (price - prev) * fxNow : null;
-  return { pos, price, prev, cur, value, invested, pl, plPct: pl != null && invested ? pl / invested * 100 : null, day, dayPct: prev ? (price / prev - 1) * 100 : null, src };
+  let day = null, dayBase = null;
+  if (src !== "manual" && value != null && lastDay != null && lastDay >= todayNum() - 7) {
+    if (buyDay != null && buyDay > lastDay) { day = 0; dayBase = value; }
+    else if (buyDay != null && buyDay === lastDay) { if (invested != null) { dayBase = invested; day = value - invested; } }
+    else if (prev != null && fxPrev != null) { dayBase = pos.qty * prev * fxPrev; day = value - dayBase; }
+  }
+  return { pos, price, prev, cur, value, invested, pl, plPct: pl != null && invested ? pl / invested * 100 : null,
+    day, dayBase, dayPct: day != null && dayBase ? day / dayBase * 100 : null,
+    dayPctLocal: prev && src !== "manual" ? (price / prev - 1) * 100 : null, lastDay, src };
 }
 const ICO_EDIT = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>`;
 const ICO_DEL = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`;
@@ -3544,9 +3640,17 @@ const GRIP_SVG = '<svg viewBox="0 0 10 16" fill="currentColor" aria-hidden="true
 const ICO_UP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>';
 const ICO_DOWN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 const SORT_ARR = '<svg class="sarr" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 2L1.5 7h7z" fill="currentColor"/></svg>';
+/* Session the daily change refers to: today, or the last trading day (day/month, without the year) */
+const sessDay = n => n ? " (" + dayTxt(n, { year: undefined }) + ")" : "";
 function pfTotals(pf) {
   const rows = pf.positions.map(p => posRow(pf, p));
-  const tot = rows.reduce((s, r) => ({ v: s.v + (r.value || 0), i: s.i + (r.value != null ? (r.invested || 0) : 0), d: s.d + (r.day || 0), dv: s.dv + (r.day != null ? r.value - r.day : 0) }), { v: 0, i: 0, d: 0, dv: 0 });
+  // Invested and gains only over holdings whose value and amount invested are both known
+  const tot = rows.reduce((s, r) => {
+    const both = r.value != null && r.invested != null;
+    return { v: s.v + (r.value || 0), i: s.i + (both ? r.invested : 0), pv: s.pv + (both ? r.value : 0),
+      d: s.d + (r.day != null ? r.day : 0), dv: s.dv + (r.day != null ? r.dayBase : 0),
+      ld: r.day != null && r.lastDay != null ? Math.max(s.ld || 0, r.lastDay) : s.ld };
+  }, { v: 0, i: 0, pv: 0, d: 0, dv: 0, ld: null });
   return { rows, tot };
 }
 /* 4. Sort: click = ascending, 2nd click = descending, 3rd click = original order (the drag-and-drop one) */
@@ -3577,7 +3681,7 @@ function pfHeadHTML(pf) {
 function pfCardHTML(pf, idx) {
   const { rows: rows0, tot } = pfTotals(pf);
   const rows = sortRows(pf, rows0);
-  const pl = tot.v - tot.i;
+  const pl = tot.pv - tot.i;
   const plPct = tot.i ? pl / tot.i * 100 : null, dPct = tot.dv ? tot.d / tot.dv * 100 : null;
   const spin = `<i class="spin" title="${esc(t("pfFetching"))}" aria-label="${esc(t("pfFetching"))}"></i>`;
   return `<article class="pfcard${pf.folded ? " folded" : ""}" data-pf="${pf.id}">
@@ -3598,7 +3702,7 @@ function pfCardHTML(pf, idx) {
         <div class="tile"><span class="k">${t("tValue")}</span><span class="v">${money(tot.v, pf.currency)}</span></div>
         <div class="tile"><span class="k">${t("tInvested")}</span><span class="v">${money(tot.i, pf.currency)}</span></div>
         <div class="tile"><span class="k">${t("tPL")}</span><span class="v ${cls(pl)}">${signedA(pl, pf.currency)}</span><span class="s ${cls(pl)}">${pctA(plPct)}</span></div>
-        <div class="tile" title="${esc(t("tDayTitle"))}"><span class="k">${t("tDay")}</span><span class="v ${cls(tot.d)}">${signedA(tot.d, pf.currency)}</span><span class="s ${cls(tot.d)}">${pctA(dPct)}</span></div>
+        <div class="tile" title="${esc(t("tDayTitle"))}"><span class="k">${t("tDay")}${sessDay(tot.ld)}</span><span class="v ${cls(tot.d)}">${signedA(tot.d, pf.currency)}</span><span class="s ${cls(tot.d)}">${pctA(dPct)}</span></div>
       </div>
       <div class="tablewrap"><table class="pf">
         <thead><tr>${pfHeadHTML(pf)}</tr></thead>
@@ -3610,7 +3714,7 @@ function pfCardHTML(pf, idx) {
           <td>${money(r.value, pf.currency)}</td>
           <td class="${cls(r.pl)}">${signedA(r.pl, pf.currency)}</td>
           <td class="${cls(r.plPct)}">${pctA(r.plPct)}</td>
-          <td class="${cls(r.dayPct)}">${pctA(r.dayPct)}</td>
+          <td class="${cls(r.dayPct)}"${r.cur !== pf.currency && r.dayPctLocal != null ? ` title="${esc(r.cur)} : ${esc(pctA(r.dayPctLocal))}"` : ""}>${pctA(r.dayPct)}</td>
           <td>${r.value != null && tot.v ? nf(r.value / tot.v * 100, 1) + " %" : "—"}</td>
           <td class="acts"><button class="iconbtn" data-act="edit" aria-label="${esc(t("edit"))}" title="${esc(t("edit"))}">${ICO_EDIT}</button> <button class="iconbtn remove" data-act="del" aria-label="${esc(t("del"))}" title="${esc(t("del"))}">${ICO_DEL}</button></td></tr>`).join("")}</tbody>
         <tfoot><tr><td>${t("total")}</td><td></td><td></td><td></td><td>${money(tot.v, pf.currency)}</td><td class="${cls(pl)}">${signedA(pl, pf.currency)}</td><td class="${cls(pl)}">${pctA(plPct)}</td><td class="${cls(tot.d)}">${pctA(dPct)}</td><td></td><td></td></tr></tfoot>
@@ -3631,15 +3735,15 @@ function fxLast(from, to) { if (from === to) return 1; const f = pfFx[from + to]
 function pfSummaryHTML() {
   if (!portfolios.length && !assets.length) return "";
   const cur = pfTotalCur();
-  let v = 0, i = 0, d = 0, dv = 0, npos = 0, miss = [];
+  let v = 0, i = 0, pv0 = 0, d = 0, dv = 0, ld = null, npos = 0, miss = [];
   for (const pf of portfolios) {
     npos += pf.positions.length;
     if (!pf.positions.length) continue;
     const { tot } = pfTotals(pf), k = fxLast(pf.currency, cur);
     if (k == null) { miss.push(pf.name); continue; }
-    v += tot.v * k; i += tot.i * k; d += tot.d * k; dv += tot.dv * k;
+    v += tot.v * k; i += tot.i * k; pv0 += tot.pv * k; d += tot.d * k; dv += tot.dv * k; if (tot.ld) ld = Math.max(ld || 0, tot.ld);
   }
-  const pl = v - i, plPct = i ? pl / i * 100 : null, dPct = dv ? d / dv * 100 : null;
+  const pl = pv0 - i, plPct = i ? pl / i * 100 : null, dPct = dv ? d / dv * 100 : null;
   // Assets outside portfolios: added to the total value, no effect on invested amount, gains or daily change
   let av = 0;
   for (const a of assets) { const k = fxLast(a.currency, cur); if (k == null) miss.push(a.name || t("asUnnamed")); else av += (+a.value || 0) * k; }
@@ -3651,7 +3755,7 @@ function pfSummaryHTML() {
     <span class="it" title="${esc(assets.length ? t("sWealthTitle", { p: money(pv, cur), a: money(av, cur) }) : t("tValue"))}"><span class="k">${t(assets.length ? "sWealth" : "sValue")}</span><b>${money(v, cur)}</b></span>
     <span class="it" title="${esc(t("tInvested"))}"><span class="k">${t("sInvested")}</span><b>${money(i, cur)}</b></span>
     <span class="it ${box(pl)}" title="${esc(t("tPL"))}"><span class="k">${t("sPL")}</span><b class="${c2(pl)}">${signedA(pl, cur)}</b><span class="pc ${c2(plPct)}">${pctA(plPct)}</span></span>
-    <span class="it ${box(d)}" title="${esc(t("tDayTitle"))}"><span class="k">${t("sDay")}</span><b class="${c2(d)}">${signedA(d, cur)}</b><span class="pc ${c2(dPct)}">${pctA(dPct)}</span></span>
+    <span class="it ${box(d)}" title="${esc(t("tDayTitle"))}"><span class="k">${t("sDay")}${sessDay(ld)}</span><b class="${c2(d)}">${signedA(d, cur)}</b><span class="pc ${c2(dPct)}">${pctA(dPct)}</span></span>
     <span class="sp"></span>
     <select id="pfTotCur" aria-label="${esc(t("pfCurrency"))}" title="${esc(t("pfCurrency"))}">${PF_CURS.map(c => `<option${c === cur ? " selected" : ""}>${c}</option>`).join("")}</select>
     ${miss.length ? `<p class="miss">${esc(t("pfAllFxMissing", { l: miss.join(", ") }))}</p>` : ""}
@@ -3771,7 +3875,6 @@ $("pfBody").addEventListener("change", e => {
 $("pfBody").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.classList.contains("pfname")) e.target.blur(); });
 async function loadPfData(force) {
   if (!portfolios.length && !assets.length) return true;
-  if (force) pfFx = {};
   const my = ++pfLoadSeq;
   const all = portfolios.flatMap(pf => pf.positions.map(p => ({ p, pf })));
   const list = [...new Map(all.map(x => [x.p.symbol, x.p])).values()];
@@ -3779,8 +3882,15 @@ async function loadPfData(force) {
   let done = 0;
   const needFx = async (cur) => {
     for (const pf of portfolios) {
-      if (!cur || cur === pf.currency || pfFx[cur + pf.currency]) continue;
-      try { pfFx[cur + pf.currency] = await getFx(cur, pf.currency, portfolios.some(x => x.positions.some(q => q.date)) ? 1300 : 10); } catch (e) { pfFx[cur + pf.currency] = { err: true }; }
+      if (!cur || cur === pf.currency) continue;
+      const k = cur + pf.currency, old = pfFx[k];
+      const dates = pf.positions.filter(q => q.date && (pfData[q.symbol] && pfData[q.symbol].cur || q.cur) === cur).map(q => dayNum(q.date));
+      const need = dates.length ? Math.min(...dates) : null;
+      const covered = old && old.pts && old.pts.length && (need == null || old.pts[0][0] <= need + 4);
+      if (old && old.err && !force && Date.now() - (old.t || 0) < 10 * 60000) continue;
+      // Already covered: only the recent rates (served from the cache until they are due); otherwise the history back to the oldest purchase
+      const bars = covered || need == null ? 10 : Math.min(5000, Math.max(10, Math.ceil((todayNum() - need) * 5 / 7) + 30));
+      try { pfFx[k] = fxMerge(old, await getFx(cur, pf.currency, bars, covered ? null : need)); } catch (e) { if (!(old && old.pts && old.pts.length)) pfFx[k] = { err: true, t: Date.now() }; }
     }
   };
   pfStatus = "";
@@ -3791,8 +3901,15 @@ async function loadPfData(force) {
     if (!force && prevErr && prevErr.err && Date.now() - (prevErr.t || 0) < 10 * 60000) { done++; pfFetchSym = null; continue; } // recent failure (less than 10 min): no new attempt, so as not to hammer the API
     try { pfData[p.symbol] = await getDaily(p, force, 10); }
     catch (e) {
-      pfData[p.symbol] = { err: dataErrText(e), t: Date.now() };
-      if (isFatal(e)) { fdLog("error", "pf", "pfFatal", { m: e.message }); break; } // key refused, service stopped: do not insist
+      pfData[p.symbol] = e.cached || { err: dataErrText(e), t: Date.now() };
+      if (isFatal(e)) { // key refused, service stopped: do not insist, show the last known prices
+        fdLog("error", "pf", "pfFatal", { m: e.message });
+        for (const q of list) if (!pfData[q.symbol] || pfData[q.symbol].err) { const c = pxJoined(q.symbol); if (c) pfData[q.symbol] = c; }
+        for (const k of Object.keys(pfFx)) if (!pfFx[k].pts) delete pfFx[k];
+        const seenFx = new Set();
+        for (const pf of portfolios) for (const q of pf.positions) { const d = pfData[q.symbol], c = d && d.cur; if (!c || c === pf.currency || seenFx.has(c + pf.currency)) continue; seenFx.add(c + pf.currency); const f = pxJoined("FX_IDC:" + c + pf.currency); if (f && !pfFx[c + pf.currency]) pfFx[c + pf.currency] = f; }
+        break;
+      }
     }
     const d = pfData[p.symbol];
     if (d && d.cur) { all.filter(x => x.p.symbol === p.symbol).forEach(x => { x.p.cur = d.cur; }); await needFx(d.cur); }
@@ -3805,13 +3922,13 @@ async function loadPfData(force) {
   const tc = pfTotalCur();
   for (const pf of portfolios) {
     if (my !== pfLoadSeq || !visible()) break;
-    if (pf.currency === tc || !pf.positions.length || (pfFx[pf.currency + tc] && !force)) continue;
-    try { pfFx[pf.currency + tc] = await getFx(pf.currency, tc, 10); } catch (e) { pfFx[pf.currency + tc] = { err: true }; }
+    if (pf.currency === tc || !pf.positions.length) continue; // recent rate: from the cache until it is due
+    try { pfFx[pf.currency + tc] = fxMerge(pfFx[pf.currency + tc], await getFx(pf.currency, tc, 10)); } catch (e) { if (!pfFx[pf.currency + tc]) pfFx[pf.currency + tc] = { err: true }; }
   }
   for (const c of [...new Set(assets.map(a => a.currency))]) {
     if (my !== pfLoadSeq || !visible()) break;
-    if (c === tc || (pfFx[c + tc] && !force)) continue;
-    try { pfFx[c + tc] = await getFx(c, tc, 10); } catch (e) { pfFx[c + tc] = { err: true }; }
+    if (c === tc) continue;
+    try { pfFx[c + tc] = fxMerge(pfFx[c + tc], await getFx(c, tc, 10)); } catch (e) { if (!pfFx[c + tc]) pfFx[c + tc] = { err: true }; }
   }
   savePf();
   pfStatus = list.length ? { at: new Date() } : "";
@@ -3846,7 +3963,7 @@ function pfRefreshMs() { return Math.max(2, +load("hm.pfRefresh", 15) || 15) * 6
 function pfSchedule(ms) {
   clearTimeout(pfTimer); pfTimer = null;
   if (!onPortfolio()) return;
-  pfTimer = setTimeout(() => { pfTimer = null; pfRun(true); }, Math.max(0, ms));
+  pfTimer = setTimeout(() => { pfTimer = null; pfRun(false); }, Math.max(0, ms));
 }
 async function pfRun(force) {
   if (!onPortfolio()) { clearTimeout(pfTimer); pfLastDone = 0; return; } // will be done when the page is shown
@@ -4313,9 +4430,9 @@ async function bondsLoad(force) {
           try { pfData[pos.symbol] = await getDaily(pos, false, 10); } catch (e) { pfData[pos.symbol] = { err: dataErrText(e), t: Date.now() }; }
         }
         const d = pfData[pos.symbol];
-        if (d && d.cur) { pos.cur = d.cur; if (d.cur !== pf.currency && !pfFx[d.cur + pf.currency]) { try { pfFx[d.cur + pf.currency] = await getFx(d.cur, pf.currency, 10); } catch (e) {} } }
+        if (d && d.cur) { pos.cur = d.cur; if (d.cur !== pf.currency && !pfFx[d.cur + pf.currency]) { try { pfFx[d.cur + pf.currency] = fxMerge(pfFx[d.cur + pf.currency], await getFx(d.cur, pf.currency, 10)); } catch (e) {} } }
       }
-      if (pf.currency !== tc && !pfFx[pf.currency + tc]) { try { pfFx[pf.currency + tc] = await getFx(pf.currency, tc, 10); } catch (e) {} }
+      if (pf.currency !== tc && !pfFx[pf.currency + tc]) { try { pfFx[pf.currency + tc] = fxMerge(pfFx[pf.currency + tc], await getFx(pf.currency, tc, 10)); } catch (e) {} }
     }
     if (my === bondsSeq && curView === "bonds") bondsLoadedAt = Date.now();
     const d = statDiff(st0);
