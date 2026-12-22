@@ -11,7 +11,7 @@ import asyncio
 import os
 import argparse
 import pandas as pd
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import List, Optional, Any, Dict
 from pydantic import BaseModel
 from fastapi import FastAPI
@@ -90,7 +90,7 @@ for key, value in (("max_bars", args.maxbars), ("port", args.port), ("db_connect
     if value is not None:
         config[key] = value
 
-MAX_BARS = config.get("max_bars", 5000)
+MAX_BARS = max(10, min(int(config.get("max_bars", 5000) or 5000), 20000))
 # First load of a series: not before 1970. On Windows, tvDatafeed converts dates with
 # datetime.fromtimestamp(), which fails on dates before 1970 ([Errno 22] Invalid argument):
 # 5000 months go back to 1609 (US inflation since 1914), 5000 weeks to 1930.
@@ -117,11 +117,11 @@ except (TypeError, ValueError):
 #   https://github.com/rongardF/tvdatafeed  →  main.py:
 #       ts = datetime.datetime.fromtimestamp(float(xi[4]))
 #
-# To get the correct UTC time back, these naive values must therefore be localised
-# with the machine's local time zone and then converted to UTC.
+# To get the correct UTC time back, each naive value is converted back to an epoch with the
+# operating system's rules (daylight saving time included), see _normalize_df.
 # ──────────────────────────────────────────────────────────────────────────────
 LOCAL_TZ = datetime.now().astimezone().tzinfo
-logger.info(f"Local time zone detected for tvDatafeed normalisation: {LOCAL_TZ}")
+logger.info(f"Local time zone of this machine (tvDatafeed returns local times): {LOCAL_TZ}")
 
 engine = None
 if DB_CONN:
@@ -242,6 +242,7 @@ last_db_touch: Dict[str, float] = {}   # last time this date was written to the 
 MEM_IDLE_SECONDS = 24 * 3600 if CACHE_RETENTION_DAYS == 0 else min(24 * 3600, CACHE_RETENTION_DAYS * 86400)
 PURGE_EVERY_SECONDS = 6 * 3600
 tv_lock = asyncio.Lock()
+series_locks: Dict[str, asyncio.Lock] = {}  # one cache initialisation / update per series at a time
 last_api_call = 0.0
 tv_call_times: List[float] = []  # times of the TradingView calls of the last hour (TV_CALLS_PER_HOUR cap)
 
@@ -307,8 +308,8 @@ def _normalize_df(df: pd.DataFrame) -> pd.DataFrame:
     So do NOT use `series.apply(lambda x: x.timestamp())`.
 
     ── THE RIGHT APPROACH ───────────────────────────────────────────────────
-    Explicitly localise the naive values to LOCAL_TZ, then convert to UTC:
-        dt.tz_localize(LOCAL_TZ).tz_convert('UTC')
+    Convert each naive value back to an epoch with datetime.timestamp(), which uses the
+    operating system's time-zone rules (DST included), then build UTC timestamps from it.
     """
     df = df.reset_index()
     if 'symbol' in df.columns:
@@ -317,13 +318,16 @@ def _normalize_df(df: pd.DataFrame) -> pd.DataFrame:
     dt = pd.to_datetime(df['datetime'])
 
     if dt.dt.tz is None:
-        # Normal case: tvDatafeed returns naive local-time values
-        # ambiguous='NaT' / nonexistent='shift_forward' protect against
-        # daylight saving transitions (very rare on TradingView candles).
-        dt_utc = (
-            dt.dt.tz_localize(LOCAL_TZ, ambiguous='NaT', nonexistent='shift_forward')
-              .dt.tz_convert('UTC')
-        )
+        # Normal case: tvDatafeed returns naive local-time values built with fromtimestamp().
+        # datetime.timestamp() on a naive value applies the OS time-zone rules, daylight saving
+        # included: it is the exact inverse. (A fixed offset taken at startup was wrong for every
+        # candle on the other side of a DST change, enough to move a daily candle to the previous day.)
+        def _to_epoch(x):
+            try:
+                return x.to_pydatetime().timestamp() if pd.notna(x) else float('nan')
+            except (OSError, OverflowError, ValueError):
+                return float('nan')
+        dt_utc = pd.to_datetime(dt.map(_to_epoch), unit='s', utc=True)
     else:
         # In case tvDatafeed ever starts returning tz-aware values
         dt_utc = dt.dt.tz_convert('UTC')
@@ -416,7 +420,9 @@ def _fill_gaps(df: pd.DataFrame, interval: str) -> pd.DataFrame:
         return df
 
     interval_sec = INTERVAL_SECONDS.get(interval)
-    if not interval_sec:
+    # Daily, weekly and monthly series: a 1-3 candle gap is a weekend or a holiday, not a data glitch.
+    # Filling it created flat Saturday/Sunday candles (deleted again as "phantoms" at the next load).
+    if not interval_sec or interval_sec >= 86400:
         return df
 
     df = df.sort_values('datetime').reset_index(drop=True)
@@ -592,6 +598,13 @@ def save_new_bars_to_db(df: pd.DataFrame, symbol: str, exchange: str, interval: 
 # of the first purge: they are therefore entitled to the full period before being deleted.
 def _ensure_access_table():
     with engine.begin() as conn:
+        if inspect(conn).has_table('historical_bars'):
+            try:
+                with conn.begin_nested():
+                    conn.execute(text("CREATE INDEX IF NOT EXISTS ix_historical_bars_series "
+                                      "ON historical_bars (symbol, exchange, interval)"))
+            except Exception:
+                pass  # database without CREATE INDEX IF NOT EXISTS: works without the index
         conn.execute(text("""
             CREATE TABLE IF NOT EXISTS series_access (
                 symbol TEXT NOT NULL, exchange TEXT NOT NULL, interval TEXT NOT NULL,
@@ -627,6 +640,9 @@ def purge_memory():
     for k in stale:
         cache_dict.pop(k, None); live_cache.pop(k, None); last_update_attempt.pop(k, None)
         last_access.pop(k, None); last_db_touch.pop(k, None)
+        lk = series_locks.get(k)
+        if lk is not None and not lk.locked():
+            series_locks.pop(k, None)
     for k in [k for k, (t, _) in list(live_cache.items()) if now - t > 3600]:
         live_cache.pop(k, None)
     if stale:
@@ -723,6 +739,7 @@ async def debug_raw(
     try:
         global last_api_call
         async with tv_lock:
+            _tv_budget_take()
             elapsed = time.time() - last_api_call
             if elapsed < 2:
                 await asyncio.sleep(2 - elapsed)
@@ -808,7 +825,7 @@ async def get_history(symbol: str, exchange: str, interval: str, start: str, end
     except Exception:
         return ServiceResult(Success=False, Errors=[ServiceError(
             Property="start/end", Code="INVALID_DATE",
-            Message="Format attendu : yyyy-MM-dd HH:mm:ss.fff zzz (ex: 2026-04-21 09:00:00.000 +00:00)"
+            Message="Expected format: yyyy-MM-dd HH:mm:ss.fff zzz (e.g. 2026-04-21 09:00:00.000 +00:00)"
         )])
 
     if start_dt >= end_dt:
@@ -828,6 +845,12 @@ async def get_history(symbol: str, exchange: str, interval: str, start: str, end
     tv_interval = INTERVAL_MAP[interval]
     await asyncio.to_thread(touch_series, cache_key, symbol, exchange, interval)
 
+    lock = series_locks.setdefault(cache_key, asyncio.Lock())
+    async with lock:
+        return await _history_locked(symbol, exchange, interval, start_dt, end_dt, cache_key, tv_interval)
+
+
+async def _history_locked(symbol, exchange, interval, start_dt, end_dt, cache_key, tv_interval):
     df_live_src = None  # last candles already received during this request: avoids a 2nd TradingView call
 
     # ── CACHE INITIALISATION ───────────────────────────────────────────────────
