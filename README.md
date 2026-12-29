@@ -1,6 +1,6 @@
 # Finance Dash
 
-A personal finance dashboard in a **single HTML file**: world clocks, TradingView charts, watchlist, portfolios with live prices, a bonds page (rates, inflation, regime summary), economic calendar, news, heatmaps, screener, exchange hours and an event log.
+A personal finance dashboard in a **single HTML file**: world clocks, TradingView charts, watchlist, portfolios with live prices and an optional AI report in PDF, a bonds page (rates, inflation, regime summary), economic calendar, news, heatmaps, screener, exchange hours and an event log.
 
 The interface is available in English, Arabic (right-to-left layout), Chinese, French, German, Hindi, Italian, Japanese, Portuguese, Russian and Spanish. The language follows the browser and can be changed at the bottom of the side menu.
 
@@ -28,6 +28,7 @@ Browser (index.html)  ──HTTP + X-Api-Key──▶  tvdatafeed.py on 127.0.0.
   - [macOS: launchd agent](#macos-launchd-agent)
   - [Linux: systemd user service](#linux-systemd-user-service)
 - [5. Set up the web page](#5-set-up-the-web-page)
+- [6. AI analysis of the portfolios (optional)](#6-ai-analysis-of-the-portfolios-optional)
 - [Configuration reference](#configuration-reference)
 - [Security](#security)
 - [Publishing anonymously](#publishing-anonymously)
@@ -286,8 +287,38 @@ The API address and a few advanced options are in the **PRICE API SETTINGS** blo
 
 - The page may ask for a free [Twelve Data](https://twelvedata.com) key, used only to search for symbols across exchanges. You can skip it.
 - All settings (cities, charts, portfolios, assets, alerts, theme, language…) are stored in the browser. **Settings > Settings backup** exports and imports them as a file.
+- **CSV** on a portfolio, or **Copy all (CSV)** at the top of the Portfolios page, copies the holdings to the clipboard: tab-separated fields, decimal comma, one total per portfolio, and the overall summary as the last line. Paste it into a spreadsheet.
+- **Settings > Opening and closing alerts** notifies you when the exchanges you follow open or close (on by default, at the exact time). Click **Allow notifications** once to receive them outside the page; otherwise they show in the page. The page must stay open.
 - **Settings > Full reset** erases everything after a confirmation and reopens the page as on first use.
 - **Logs** (side menu) shows every action of the page: API calls with their duration and result, cache hits, refreshes, settings changes and errors. The last 1,000 events are kept in memory only.
+
+## 6. AI analysis of the portfolios (optional)
+
+The **AI analysis** button of the Portfolios page produces a PDF report in a new tab. You use your own API key: each AI provider bills the analyses to your account. A subscription to the Claude or ChatGPT app does not include API use.
+
+1. In **Settings > AI analysis**, enter the key of one or more AIs. The key is checked at once, without generating anything, and the model list is filled with the models it can use.
+2. Set your investor profile: horizon, risk tolerance and objective. The defaults are 5 to 10 years, moderate and balanced growth.
+3. On the Portfolios page, click **AI analysis**, choose the AI (remembered for next time) and the portfolios (all ticked by default), then **OK**.
+
+| AI | Default model | Address called |
+|---|---|---|
+| Claude | `claude-opus-5-6` | `api.anthropic.com` |
+| ChatGPT | `gpt-6.3-astra` | `api.openai.com` |
+| Gemini | `gemini-3.8-flash` | `generativelanguage.googleapis.com` |
+| Grok | `grok-4.7` | `api.x.ai` |
+| DeepSeek | `deepseek-v4-pro` | `api.deepseek.com` |
+
+**How it works.** Finance Dash computes the weights, concentration, performance, volatility, largest loss, beta, correlations and shares of risk. The AI supplies the rest (sector, region, ETF make-up, fundamentals, opinions and advice) as JSON whose structure is imposed (`AI_SCHEMA` in `index.html`). The page checks this JSON, fills any gap with “Not provided by the AI” and builds the PDF, so every report has the same sections: summary, overall analysis, one chapter per portfolio, one sheet per asset, method and limits. One analysis makes one request per group of 8 assets (12 with Gemini), plus one for the analysis itself.
+
+**Gemini without a paid plan.** A free Gemini key can be used, but the models are often overloaded (“This model is currently experiencing high demand”) and each one has its own request limits. Finance Dash sends its requests one by one, tries again after a few seconds, then switches to the next free model: `gemini-3.8-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite` (`backup` in `AI_PROV`). The report names the model that really answered. With the free tier, Google may use what is sent to improve its products.
+
+The report opens in a new tab, with a menu to go to a section and a **Download the PDF** button. The file is named `FinanceDashAnalyse-YYYY-MM-DD-HH-MM-SS.pdf`. To print it, download it first.
+
+If an analysis fails, the asset sheets already received are kept for one hour while the page stays open: the next attempt with the same AI resumes from there.
+
+**What is sent.** Names of portfolios and assets, tickers, currencies, weights and performance in %, the investor profile, and the last known indicators of the Bonds page. Amounts, quantities, prices and purchase dates are never sent. The names you type for assets outside portfolios are sent as they are.
+
+**Limits.** No web search is made, neither by the page nor by the AI: recent results and news may be missing, and each sheet shows the date of the AI's information. The 3-year risk figures simulate today's mix, without dividends. In Russian, Chinese, Japanese, Arabic and Hindi, the text of the PDF is stored as images: it can't be selected or searched.
 
 ---
 
@@ -313,11 +344,12 @@ The API address and a few advanced options are in the **PRICE API SETTINGS** blo
 - Every request coming from a browser must carry the access key, including requests without an `Origin` header (`<img>` tags, `no-cors` fetches), so a malicious website can't make your browser trigger TradingView calls. Local non-browser programs (curl, scripts) don't need the key.
 - Calls to TradingView are serialised, spaced by 2 seconds and capped per hour, to limit the risk of your IP or account being blocked. The page itself fetches prices one at a time, skips markets that are closed and backs off after failures.
 - The page uses a strict Content-Security-Policy: only its own script (identified by its hash) can run, and outgoing connections are limited to a list of hosts.
+- The AI keys stay in the browser. Each one is sent only to its own provider, and they are never written to the settings backup.
 - Keep `config.json` out of version control and readable only by you (or administrators and `SYSTEM` on Windows).
 
 ## Publishing anonymously
 
-The project itself carries nothing about its author: no name, no e-mail, no analytics or tracking, no link back to you. A visitor's browser talks only to public data services (TradingView widgets, Open-Meteo, date.nager.at, and optionally Twelve Data and Binance) and to the API running on **the visitor's own computer**. Nothing a visitor does is sent to you, and nothing of yours is sent to them.
+The project itself carries nothing about its author: no name, no e-mail, no analytics or tracking, no link back to you. A visitor's browser talks only to public data services (TradingView widgets, Open-Meteo, date.nager.at, and optionally Twelve Data and Binance), to the API running on **the visitor's own computer** and, only when the visitor starts an AI analysis with their own key, to the AI provider they chose ([what is sent](#6-ai-analysis-of-the-portfolios-optional)). Nothing a visitor does is sent to you, and nothing of yours is sent to them.
 
 What can identify you is everything *around* the code. Before publishing:
 
@@ -336,7 +368,7 @@ What can identify you is everything *around* the code. Before publishing:
    ```
 3. **Start from a fresh history.** Create a new repository from the clean files instead of pushing an older one: an old history can hold keys, real names or e-mails even if the current files don't. If a key was ever committed, consider it public and change it.
 4. **Never publish these files** (they are already in `.gitignore`): `api/config.json` (access key, TradingView credentials), settings backups exported from the page (`finance-dash-settings-*.json`: portfolios, assets, possibly keys), `local_cache.db`, logs, `.env`. Don't publish screenshots of your own portfolios, assets or **Logs** page either.
-5. **Keep keys out of the file.** Leave `key: ""` at the top of `index.html` and enter the API key in **Settings > TvDataFeed API**; the Twelve Data key also lives only in the browser. When exporting a backup for yourself, leave “Include the Twelve Data API key” unticked unless you need it.
+5. **Keep keys out of the file.** Leave `key: ""` at the top of `index.html` and enter the API key in **Settings > TvDataFeed API**; the Twelve Data key and the AI keys also live only in the browser. When exporting a backup for yourself, leave “Include the Twelve Data API key” unticked unless you need it.
 6. **Run the check before every push:**
    ```bash
    python tools/check_publish.py
@@ -362,6 +394,9 @@ The page's version is shown at the top of **Settings**.
 | Origin refused (HTTP 403) | The page's address isn't in `allowed_origins`. Add it and restart the API. |
 | API unreachable | The API isn't running or listens on another port. Check the task / agent / service status and its log. |
 | Asset not found on TradingView (`NO_DATA`) | Wrong symbol or exchange, or the symbol needs a TradingView account. Check the exact symbol on tradingview.com (for example `NASDAQ:AAPL`). On the Bonds page, fallback symbols are tried automatically and reported in **Logs**. |
+| The AI can't be reached, or refuses calls from a browser | Check the connection and any ad or tracker blocker, then try again or choose another AI. Some providers stop accepting calls from web pages from time to time. |
+| Gemini is temporarily unavailable (“high demand”) | All the free models were overloaded despite the automatic retries. Try again later, or choose `gemini-3.5-flash-lite` in the model list: it is often less busy. |
+| The AI doesn't offer the model | Providers rename and retire models. In **Settings > AI analysis**, click **Test** to update the model list, then choose another one. |
 | A series stays empty on the Bonds page | Open **Logs**: the exact API error is shown. Failed series are retried after 30 minutes, or immediately with **Refresh**. |
 | Port 5239 already in use | Change `port` in `config.json` and `url` at the top of `index.html`. |
 | Windows: the scheduled task stops immediately | Read `logs\api.log`. Check that the paths in the task point to the virtual environment's `python.exe` and that Python was installed for all users if the task runs as `SYSTEM`. |

@@ -1,0 +1,48 @@
+# ── Secrets and personal data (never publish) ───────────────────────────────
+# Local API configuration: access key and optional TradingView credentials
+api/config.json
+config.json
+# Settings backups exported from the page (portfolios, assets, optional keys)
+finance-dash-settings-*.json
+# Environment files
+.env
+.env.*
+# Private keys and certificates
+*.pem
+*.key
+*.pfx
+*.p12
+
+# ── API runtime files ───────────────────────────────────────────────────────
+# Price cache (SQLite) and logs
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+logs/
+*.log
+# Python virtual environment and caches
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# ── Build and deployment artefacts ──────────────────────────────────────────
+*.zip
+dist/
+build/
+.wrangler/
+node_modules/
+
+# ── Editors and operating systems ───────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+._*
+Thumbs.db
+desktop.ini
