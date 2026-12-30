@@ -590,6 +590,34 @@ def save_new_bars_to_db(df: pd.DataFrame, symbol: str, exchange: str, interval: 
         logger.error(f"Database write error: {e}")
 
 
+def replace_series_in_db(df: pd.DataFrame, symbol: str, exchange: str, interval: str):
+    """Replaces every stored candle of a series (history rewritten by TradingView, see _history_rewritten)."""
+    if engine is None or df.empty:
+        return
+    try:
+        if inspect(engine).has_table('historical_bars'):
+            with engine.begin() as conn:
+                conn.execute(text("DELETE FROM historical_bars WHERE symbol = :s AND exchange = :e AND interval = :i"),
+                             {"s": symbol, "e": exchange, "i": interval})
+    except Exception as e:
+        logger.error(f"Database write error: {e}")
+        return
+    save_new_bars_to_db(df, symbol, exchange, interval)
+
+
+def _history_rewritten(df_cached: pd.DataFrame, df_new: pd.DataFrame) -> bool:
+    """
+    True when TradingView no longer gives the same closes as the cache for the same candles (gap above 1 %).
+    Main case: a stock split. TradingView then divides all past prices, while the cache kept the old ones:
+    the day of the split showed as a fall of 50 % or 90 %, and every past performance was wrong.
+    The last received candle is ignored: it may still be moving.
+    """
+    old = df_cached[['datetime', 'close']].tail(len(df_new) + 5)
+    both = old.merge(df_new[['datetime', 'close']].iloc[:-1], on='datetime', suffixes=('_old', '_new'))
+    both = both[both['close_old'] != 0]
+    return bool((((both['close_new'] - both['close_old']) / both['close_old']).abs() > 0.01).any())
+
+
 # ==========================================
 # 5b. CACHE PURGE (cache_retention_days)
 # ==========================================
@@ -854,7 +882,8 @@ async def _history_locked(symbol, exchange, interval, start_dt, end_dt, cache_ke
     df_live_src = None  # last candles already received during this request: avoids a 2nd TradingView call
 
     # ── CACHE INITIALISATION ───────────────────────────────────────────────────
-    if cache_key not in cache_dict:
+    # (an empty series, i.e. a listing with a single candle so far, is loaded again: it could not be updated otherwise)
+    if cache_key not in cache_dict or cache_dict[cache_key].empty:
         df_db = load_from_db(symbol, exchange, interval)
         if df_db is not None and not df_db.empty:
             cache_dict[cache_key] = df_db
@@ -870,6 +899,7 @@ async def _history_locked(symbol, exchange, interval, start_dt, end_dt, cache_ke
                 df_stable, _ = _split_last(df)
                 df_stable = _fill_gaps(df_stable, interval)
                 cache_dict[cache_key] = df_stable
+                last_update_attempt[cache_key] = time.time()  # just loaded: no second call for the update below
                 save_new_bars_to_db(df_stable, symbol, exchange, interval)
             except Exception as e:
                 return ServiceResult(Success=False, Errors=[ServiceError(
@@ -880,19 +910,37 @@ async def _history_locked(symbol, exchange, interval, start_dt, end_dt, cache_ke
     latest_dt = df_cached['datetime'].max()  # UTC tz-aware
 
     # ── CACHE UPDATE ───────────────────────────────────────────────────────────
+    n_missing = 2
     if end_dt > latest_dt:
+        gap_sec   = (end_dt - latest_dt).total_seconds()
+        n_missing = min(int(gap_sec / INTERVAL_SECONDS[interval]) + 5, MAX_BARS)
         now_ts = time.time()
         debounce_delay = min(60, INTERVAL_SECONDS[interval] / 2)
 
         if now_ts - last_update_attempt.get(cache_key, 0) > debounce_delay:
             last_update_attempt[cache_key] = now_ts
             try:
-                gap_sec   = (end_dt - latest_dt).total_seconds()
-                n_missing = min(int(gap_sec / INTERVAL_SECONDS[interval]) + 5, MAX_BARS)
-
                 df_new = await fetch_tv_data(symbol, exchange, tv_interval, n_missing)
                 if df_new is not None and not df_new.empty:
                     df_new = _normalize_df(df_new)
+                    if not df_new.empty and _history_rewritten(df_cached, df_new):
+                        logger.info(f"{symbol}/{exchange}/{interval}: past prices changed on TradingView (split?), history loaded again.")
+                        try:
+                            df_all = await fetch_tv_data(symbol, exchange, tv_interval, min(MAX_BARS, INIT_BARS.get(interval, MAX_BARS)))
+                        except Exception as e:
+                            df_all = None
+                            logger.error(f"History reload error: {e}")
+                        if df_all is None or df_all.empty:
+                            # Old and new prices must not be mixed: an error is better than a false fall
+                            last_update_attempt.pop(cache_key, None)
+                            return ServiceResult(Success=False, Errors=[ServiceError(
+                                Code="API_ERROR", Message="Past prices changed on TradingView and the new history was not received: try again."
+                            )])
+                        df_new = _normalize_df(df_all)
+                        df_cached = _fill_gaps(_split_last(df_new)[0], interval)
+                        latest_dt = df_cached['datetime'].max()
+                        cache_dict[cache_key] = df_cached
+                        replace_series_in_db(df_cached, symbol, exchange, interval)
                     df_live_src = df_new
                     df_strictly_new = df_new[df_new['datetime'] > latest_dt]
                     if not df_strictly_new.empty:
@@ -908,8 +956,14 @@ async def _history_locked(symbol, exchange, interval, start_dt, end_dt, cache_ke
                             cache_dict[cache_key] = combined
                             df_cached = combined
                             save_new_bars_to_db(combined, symbol, exchange, interval)
+                else:
+                    last_update_attempt.pop(cache_key, None)  # nothing received: the next request tries again
             except Exception as e:
+                last_update_attempt.pop(cache_key, None)
                 logger.error(f"Cache update error: {e}")
+
+    if df_live_src is not None:
+        live_cache[cache_key] = (time.time(), df_live_src)  # also useful to the retry that follows OUT_OF_BOUNDS
 
     # ── COVERAGE CHECK ─────────────────────────────────────────────────────────
     oldest_dt = cache_dict[cache_key]['datetime'].min()
@@ -926,25 +980,26 @@ async def _history_locked(symbol, exchange, interval, start_dt, end_dt, cache_ke
     # ── CURRENT CANDLE ─────────────────────────────────────────────────────────
     try:
         # Current candle: reuse the update just made, or a call less than 60 s old
-        # for the same symbol; otherwise a single small call (2 candles). Fewer calls = less risk of being blocked.
+        # for the same symbol; otherwise a single small call, long enough to cover every candle missing from the cache
+        # (with 2 candles only, a failed update left a hole of several days before the last price).
+        # Fewer calls = less risk of being blocked.
         now_live = time.time()
-        fresh = True
         if df_live_src is not None:
             df_live = df_live_src
         elif cache_key in live_cache and now_live - live_cache[cache_key][0] < 60:
-            df_live, fresh = live_cache[cache_key][1], False
+            df_live = live_cache[cache_key][1]
         else:
-            df_live = await fetch_tv_data(symbol, exchange, tv_interval, 2)
+            df_live = await fetch_tv_data(symbol, exchange, tv_interval, max(2, n_missing))
             if df_live is not None and not df_live.empty:
                 df_live = _normalize_df(df_live)
-        if df_live is not None and not df_live.empty:
-            if fresh:
                 live_cache[cache_key] = (now_live, df_live)
-            last_candle    = df_live.iloc[-1:]
-            last_candle_dt = last_candle['datetime'].iloc[0]
-            if start_dt <= last_candle_dt <= end_dt:
+        if df_live is not None and not df_live.empty:
+            # Every candle at or after the end of the cache, not only the last one
+            newer = df_live[(df_live['datetime'] >= latest_dt) & (df_live['datetime'] >= start_dt) & (df_live['datetime'] <= end_dt)] \
+                if pd.notna(latest_dt) else df_live[(df_live['datetime'] >= start_dt) & (df_live['datetime'] <= end_dt)]
+            if not newer.empty:
                 df_result = (
-                    pd.concat([df_result, last_candle])
+                    pd.concat([df_result, newer])
                     .drop_duplicates(subset=['datetime'], keep='last')
                     .sort_values('datetime')
                     .reset_index(drop=True)

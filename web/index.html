@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kjyklvE/oF1uxbZt00edkeA3pUSM/oReRiyxIqDvCsw='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src data: blob: https:; connect-src http://localhost:* http://127.0.0.1:* https://api.binance.com https://api.twelvedata.com https://api.open-meteo.com https://geocoding-api.open-meteo.com https://date.nager.at wss://data.tradingview.com https://*.workers.dev https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com https://api.x.ai https://api.deepseek.com; frame-src blob: https://www.tradingview-widget.com https://*.tradingview.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'; manifest-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SKkqsOMyMOCYqNeqLGOhiPCSaEMWkEuZbadGeNTP6Oc='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src data: blob: https:; connect-src http://localhost:* http://127.0.0.1:* https://api.binance.com https://api.twelvedata.com https://api.open-meteo.com https://geocoding-api.open-meteo.com https://date.nager.at wss://data.tradingview.com https://*.workers.dev https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com https://api.x.ai https://api.deepseek.com; frame-src blob: https://www.tradingview-widget.com https://*.tradingview.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'; manifest-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Finance Dash</title>
@@ -38,13 +38,14 @@
   fallbackTwelveData: true,     // if a Twelve Data key is saved in Settings
 
   // Price currency by exchange (the API does not return the currency).
-  // GBp = pence and USc = cents: prices are divided by 100.
+  // GBp = pence, USc and ZAc = cents: prices are divided by 100.
   // Currency pairs (FX:EURUSD) and cryptos (BINANCE:BTCUSDT): currency taken from the symbol.
   currencyByExchange: {
     NASDAQ: "USD", NYSE: "USD", AMEX: "USD", NYSEARCA: "USD", CBOE: "USD", BATS: "USD", OTC: "USD",
     EURONEXT: "EUR", XETR: "EUR", FWB: "EUR", MIL: "EUR", BME: "EUR", OMXHEX: "EUR",
     LSE: "GBp", SIX: "CHF", OMXCOP: "DKK", OMXSTO: "SEK", OSL: "NOK",
     TSX: "CAD", TSE: "JPY", HKEX: "HKD", ASX: "AUD", NSE: "INR", BSE: "INR", KRX: "KRW", SGX: "SGD",
+    SSE: "CNY", SZSE: "CNY", NZX: "NZD", SET: "THB", BIST: "TRY", TADAWUL: "SAR", DFM: "AED", JSE: "ZAc", BMV: "MXN", BMFBOVESPA: "BRL", GETTEX: "EUR",
     CBOT: "USc", NYMEX: "USD", COMEX: "USD", CME: "USD", CME_MINI: "USD",
     TVC: "USD", SP: "USD", DJ: "USD",
   },
@@ -337,12 +338,12 @@ dialog.picker::backdrop { background: rgba(8, 15, 28, .55); backdrop-filter: blu
 .frame .fail p { max-width: 52ch; margin: 0; line-height: 1.5; }
 .frame .copyright { display: none; }
 
-.panel { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 22px; display: grid; gap: 14px; max-width: 720px; }
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 22px; display: grid; gap: 14px; }
 .panel h2 { margin: 0; font-size: 18px; }
 .rspanel { border-color: color-mix(in srgb, var(--signal) 45%, var(--line)); }
 .rsbtn { color: var(--signal); border-color: var(--signal); }
 .rsbtn:hover { background: color-mix(in srgb, var(--signal) 12%, transparent); border-color: var(--signal); }
-.panel p { margin: 0; color: var(--muted); line-height: 1.55; max-width: 65ch; }
+.panel p { margin: 0; color: var(--muted); line-height: 1.55; max-width: 100ch; }
 .panel a { color: var(--ink); }
 .keyrow { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .pw { position: relative; flex: 1 1 280px; min-width: 0; }
@@ -1090,6 +1091,7 @@ dialog.posdlg { width: min(520px, calc(100vw - 32px)); }
         </div>
         <div class="fgroup"><span style="font-size:13px;color:var(--muted)" data-i18n="alMarkets"></span></div>
         <div class="alm" id="alMarkets"></div>
+        <details class="wk"><summary data-i18n="alOther"></summary><div class="alm" id="alOthers" style="margin-top:10px"></div></details>
         <div class="keyrow"><button id="alPerm" data-i18n="alPerm"></button><button id="alTest" data-i18n="alTest"></button></div>
         <div class="kmsg" id="alMsg" role="status"></div>
       </section>
@@ -1137,8 +1139,9 @@ dialog.posdlg { width: min(520px, calc(100vw - 32px)); }
       <p class="aiwarn" data-i18n="ai.warn"></p>
       <div class="pk-head"><h2 id="aiTitle" data-i18n="ai.title"></h2></div>
       <div class="formgrid" id="aiForm">
-        <label><span data-i18n="ai.which"></span><select id="aiSel"></select></label>
+        <label id="aiSelBox"><span data-i18n="ai.which"></span><select id="aiSel"></select></label>
         <p class="note warn" id="aiNoKey" hidden><span data-i18n="ai.noKeys"></span> <button class="linkbtn" id="aiGoSet" type="button" data-i18n="ai.goSet"></button></p>
+        <label id="aiHorBox"><span data-i18n="ai.hor"></span><select id="aiRunHor"></select></label>
         <fieldset><legend data-i18n="ai.pfs"></legend><div id="aiPfs"></div></fieldset>
         <p class="note" data-i18n="ai.intro"></p>
         <div class="kmsg err" id="aiMsg" role="status"></div>
@@ -1309,7 +1312,7 @@ export default {
 </script>
 <script>
 /* File version: shown in Settings and in the console, to check which version is running. */
-const FD_VERSION = "2026-12-25.5";
+const FD_VERSION = "2026-12-30.1";
 document.addEventListener("DOMContentLoaded", () => { const v = document.getElementById("fdVersion"); if (v) v.textContent = "Finance Dash · version " + FD_VERSION; });
 console.info("Finance Dash version " + FD_VERSION);
 
@@ -1496,23 +1499,26 @@ const BUILTIN = [
 
 /* =========================================================
    Exchanges: time zone, sessions (minutes since midnight, exchange local time), trading days
+   Closing days: hol = rule of the exchange (see holidays), otherwise public holidays of the country cc, plus add (month-day).
+   Shortened sessions: half = closing time on the halfOn days (24 and 31 December by default); halfPrev: when such a day falls
+   on a weekend, the Friday before; halfX = other dates.
    ========================================================= */
 const MARKETS = {
   NYSE:  { name: "NYSE", tz: "America/New_York", s: [[570, 960]], hol: "nyse" },
-  TSX:   { name: "TSX", tz: "America/Toronto", s: [[570, 960]], cc: "CA" },
+  TSX:   { name: "TSX", tz: "America/Toronto", s: [[570, 960]], hol: "tsx", half: 780, halfOn: ["12-24"] },
   BMV:   { name: "BMV", tz: "America/Mexico_City", s: [[510, 900]], cc: "MX" },
   B3:    { name: "B3", tz: "America/Sao_Paulo", s: [[600, 1020]], cc: "BR" },
   BYMA:  { name: "BYMA", tz: "America/Argentina/Buenos_Aires", s: [[660, 1020]], cc: "AR" },
   BCS:   { name: "Bolsa de Santiago", tz: "America/Santiago", s: [[570, 960]], cc: "CL" },
-  LSE:   { name: "LSE", tz: "Europe/London", s: [[480, 990]], cc: "GB", region: "GB-ENG" },
+  LSE:   { name: "LSE", tz: "Europe/London", s: [[480, 990]], cc: "GB", region: "GB-ENG", half: 750, halfPrev: true },
   ENXP:  { name: "Euronext Paris", tz: "Europe/Paris", s: [[540, 1050]], hol: "euronext", half: 845 },
   ENXB:  { name: "Euronext Brussels", tz: "Europe/Brussels", s: [[540, 1050]], hol: "euronext", half: 845 },
   ENXA:  { name: "Euronext Amsterdam", tz: "Europe/Amsterdam", s: [[540, 1050]], hol: "euronext", half: 845 },
   ENXL:  { name: "Euronext Lisbon", tz: "Europe/Lisbon", s: [[480, 990]], hol: "euronext", half: 785 },
   ENXM:  { name: "Euronext Milan", tz: "Europe/Rome", s: [[540, 1050]], hol: "milan" },
-  XETRA: { name: "Xetra", tz: "Europe/Berlin", s: [[540, 1050]], hol: "xetra" },
-  SIX:   { name: "SIX", tz: "Europe/Zurich", s: [[540, 1050]], cc: "CH" },
-  BME:   { name: "BME", tz: "Europe/Madrid", s: [[540, 1050]], hol: "euronext" },
+  XETRA: { name: "Xetra", tz: "Europe/Berlin", s: [[540, 1050]], hol: "xetra", half: 840, halfOn: ["12-30"], halfPrev: true },
+  SIX:   { name: "SIX", tz: "Europe/Zurich", s: [[540, 1050]], hol: "six" },
+  BME:   { name: "BME", tz: "Europe/Madrid", s: [[540, 1050]], hol: "euronext", half: 840 },
   ATHEX: { name: "ATHEX", tz: "Europe/Athens", s: [[600, 1040]], cc: "GR" },
   BIST:  { name: "Borsa Istanbul", tz: "Europe/Istanbul", s: [[600, 1080]], cc: "TR" },
   CSE:   { name: "Casablanca SE", tz: "Africa/Casablanca", s: [[570, 930]], cc: "MA" },
@@ -1526,11 +1532,11 @@ const MARKETS = {
   SET:   { name: "SET", tz: "Asia/Bangkok", s: [[600, 750], [870, 990]], cc: "TH" },
   SGX:   { name: "SGX", tz: "Asia/Singapore", s: [[540, 720], [780, 1020]], cc: "SG" },
   HOSE:  { name: "HOSE", tz: "Asia/Ho_Chi_Minh", s: [[540, 690], [780, 885]], cc: "VN" },
-  HKEX:  { name: "HKEX", tz: "Asia/Hong_Kong", s: [[570, 720], [780, 960]], cc: "HK" },
+  HKEX:  { name: "HKEX", tz: "Asia/Hong_Kong", s: [[570, 720], [780, 960]], cc: "HK", half: 720, halfX: { "2027-02-05": 720 } },
   SSE:   { name: "SSE", tz: "Asia/Shanghai", s: [[570, 690], [780, 900]], cc: "CN" },
-  KRX:   { name: "KRX", tz: "Asia/Seoul", s: [[540, 930]], cc: "KR" },
-  TSE:   { name: "TSE Tokyo", tz: "Asia/Tokyo", s: [[540, 690], [750, 930]], cc: "JP" },
-  ASX:   { name: "ASX", tz: "Australia/Sydney", s: [[600, 960]], cc: "AU", region: "AU-NSW" },
+  KRX:   { name: "KRX", tz: "Asia/Seoul", s: [[540, 930]], cc: "KR", add: { "05-01": "@mayDay", "12-31": "@newYearsEve" } },
+  TSE:   { name: "TSE Tokyo", tz: "Asia/Tokyo", s: [[540, 690], [750, 930]], cc: "JP", add: { "01-02": "@newYear", "01-03": "@newYear", "12-31": "@newYearsEve" } },
+  ASX:   { name: "ASX", tz: "Australia/Sydney", s: [[600, 960]], cc: "AU", region: "AU-NSW", half: 850, halfPrev: true },
   NZX:   { name: "NZX", tz: "Pacific/Auckland", s: [[600, 1005]], cc: "NZ" },
   FX:    { name: "Forex", tz: "America/New_York", special: "fx" },
   CRYPTO:{ name: "Crypto", tz: "Etc/UTC", special: "crypto" }
@@ -1591,6 +1597,31 @@ function easter(y) {
     l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
   return { mo: Math.floor((h + l - 7 * m + 114) / 31), da: ((h + l - 7 * m + 114) % 31) + 1 };
 }
+/* n-th weekday of a month (wd: 0 = Sunday; n = -1: the last one) */
+function nthDay(y, mo, wd, n) {
+  if (n < 0) { const e = shift(y, mo + 1, 0, 0); return shift(y, mo, e.d, -((e.wd - wd + 7) % 7)); }
+  return shift(y, mo, 1, (wd - shift(y, mo, 1, 0).wd + 7) % 7 + 7 * (n - 1));
+}
+/* Exchanges whose closing days are not the public holidays of their country */
+const HOL_RULES = {
+  nyse(y, set) { // years without an official calendar in NYSE_H
+    const obs = (mo, d, name, sat) => { const x = shift(y, mo, d, 0); if (x.wd === 6) { if (sat !== false) set(shift(y, mo, d, -1), name); } else set(shift(y, mo, d, x.wd === 0 ? 1 : 0), name); };
+    const E = easter(y);
+    obs(1, 1, "@newYear", false); set(nthDay(y, 1, 1, 3), "@mlk"); set(nthDay(y, 2, 1, 3), "@presidents"); set(shift(y, E.mo, E.da, -2), "@goodFriday"); set(nthDay(y, 5, 1, -1), "@memorial");
+    obs(6, 19, "@juneteenth"); obs(7, 4, "@independence"); set(nthDay(y, 9, 1, 1), "@labor"); set(nthDay(y, 11, 4, 4), "@thanksgiving"); obs(12, 25, "@christmas");
+  },
+  tsx(y, set, has) { // a holiday on a weekend is taken on the next free weekday
+    const next = (mo, d, name) => { let x = shift(y, mo, d, 0), k = 0; while (x.wd === 0 || x.wd === 6 || has(x)) x = shift(y, mo, d, ++k); set(x, name); };
+    const E = easter(y);
+    next(1, 1, "@newYear"); set(nthDay(y, 2, 1, 3), "Family Day"); set(shift(y, E.mo, E.da, -2), "@goodFriday"); set(shift(y, 5, 24, -((shift(y, 5, 24, 0).wd + 6) % 7)), "Victoria Day"); next(7, 1, "Canada Day");
+    set(nthDay(y, 8, 1, 1), "Civic Holiday"); set(nthDay(y, 9, 1, 1), "Labour Day"); set(nthDay(y, 10, 1, 2), "Thanksgiving"); next(12, 25, "@christmas"); next(12, 26, "@boxing");
+  },
+  six(y, set) {
+    const E = easter(y), e = n => shift(y, E.mo, E.da, n), d = (mo, da) => shift(y, mo, da, 0);
+    set(d(1, 1), "@newYear"); set(d(1, 2), "Berchtoldstag"); set(e(-2), "@goodFriday"); set(e(1), "@easterMonday"); set(d(5, 1), "@mayDay"); set(e(39), "Auffahrt"); set(e(50), "Pfingstmontag"); set(d(8, 1), "Bundesfeier");
+    set(d(12, 24), "@christmasEve"); set(d(12, 25), "@christmas"); set(d(12, 26), "@boxing"); set(d(12, 31), "@newYearsEve");
+  }
+};
 const holCache = {}, nagerPending = {};
 function holidays(mk, year) {
   const key = mk + year;
@@ -1608,32 +1639,44 @@ function holidays(mk, year) {
     out[ymd(year, 12, 25)] = "@christmas";
     out[ymd(year, 12, 26)] = "@boxing";
     if (m.hol !== "euronext") { out[ymd(year, 12, 24)] = "@christmasEve"; out[ymd(year, 12, 31)] = "@newYearsEve"; }
+  } else if (HOL_RULES[m.hol]) {
+    const k = x => ymd(x.y, x.mo, x.d);
+    HOL_RULES[m.hol](year, (x, name) => { out[k(x)] = name; }, x => k(x) in out);
   } else {
-    const cc = m.hol === "nyse" ? "US" : m.cc;
-    if (cc) loadNager(key, cc, year, m.region);
-    return {};
+    for (const md in m.add || {}) out[`${year}-${md}`] = m.add[md];
+    if (m.cc) { loadNager(key, m.cc, year, m.region, out); return out; } // public holidays not known yet
   }
   return (holCache[key] = out);
 }
 const holName = v => (v && v[0] === "@") ? t("hol." + v.slice(1)) : v;
-async function loadNager(key, cc, year, region) {
+async function loadNager(key, cc, year, region, own) {
   if (nagerPending[key]) return;
   nagerPending[key] = true;
   try {
     const r = await fetch(`https://date.nager.at/api/v3/PublicHolidays/${year}/${cc}`);
     if (!r.ok) throw 0;
-    const list = await r.json(), out = {};
+    const list = r.status === 204 ? [] : await r.json(), out = Object.assign({}, own); // 204: country not covered by this service
     for (const h of list) if (h.global || (region && (h.counties || []).includes(region))) out[h.date] = lang === "en" ? h.name : (h.localName || h.name);
     holCache[key] = out;
     fdLog("info", "data", "holOk", { c: cc + (region ? "-" + region : ""), y: String(year), n: Object.keys(out).length });
     refreshClocks();
     paintChartStatus();
-  } catch (e) { holCache[key] = {}; fdLog("warn", "data", "holErr", { c: cc, y: String(year) }); }
+  } catch (e) { setTimeout(() => { delete nagerPending[key]; }, 10 * 60000); fdLog("warn", "data", "holErr", { c: cc, y: String(year) }); } // tried again 10 min later
 }
 function earlyClose(mk, k) {
   const m = MARKETS[mk];
-  if (m.hol === "nyse") return NYSE_EARLY[k];
-  if (m.hol === "euronext" && m.half && (k.endsWith("-12-24") || k.endsWith("-12-31"))) return m.half;
+  const y = +k.slice(0, 4), is = x => ymd(x.y, x.mo, x.d) === k;
+  if (m.hol === "nyse") {
+    if (y === 2026 || y === 2027) return NYSE_EARLY[k];
+    const e = nthDay(y, 11, 4, 4), j = shift(y, 7, 3, 0); // day after Thanksgiving, Christmas Eve, 3 July from Monday to Thursday
+    return is(shift(y, 11, e.d, 1)) || k.endsWith("-12-24") || (is(j) && j.wd >= 1 && j.wd <= 4) ? 780 : null;
+  }
+  if (m.halfX && m.halfX[k]) return m.halfX[k];
+  if (m.half) for (const md of m.halfOn || ["12-24", "12-31"]) {
+    let x = shift(y, +md.slice(0, 2), +md.slice(3), 0);
+    if (m.halfPrev && (x.wd === 0 || x.wd === 6)) x = shift(x.y, x.mo, x.d, x.wd ? -1 : -2);
+    if (is(x)) return m.half;
+  }
   return null;
 }
 function sessionsOn(mk, y, mo, d, wd) {
@@ -1646,6 +1689,8 @@ function sessionsOn(mk, y, mo, d, wd) {
   if (ec) s = s.filter(a => a[0] < ec).map(a => [a[0], Math.min(a[1], ec)]);
   return { s, early: !!ec };
 }
+/* Minutes counted on the exchange's clock → real minutes: they differ when its clock changes in between (weekends of March and October) */
+const realMins = (tz, now, min) => min + offsetMin(tz, now) - offsetMin(tz, new Date(now.getTime() + min * 60000));
 /* Status of an exchange at a given time: open, closeIn, openIn (minutes), reason */
 function marketAt(mk, date) {
   const m = MARKETS[mk];
@@ -1654,7 +1699,7 @@ function marketAt(mk, date) {
   if (m.special === "fx") {
     // Forex: from Sunday 5 pm to Friday 5 pm, New York time
     const closed = wd === 6 || (wd === 5 && mins >= 1020) || (wd === 0 && mins < 1020);
-    if (closed) { const k = (7 - wd) % 7; return { open: false, reason: "weekend", openIn: k * 1440 + 1020 - mins }; }
+    if (closed) { const k = (7 - wd) % 7; return { open: false, reason: "weekend", openIn: realMins(m.tz, date, k * 1440 + 1020 - mins) }; }
     return { open: true, closeIn: ((5 - wd + 7) % 7) * 1440 + 1020 - mins };
   }
   const day = sessionsOn(mk, p.y, p.mo, p.d, wd);
@@ -1667,7 +1712,7 @@ function marketAt(mk, date) {
     for (let k = 0; k < 12 && res.openIn == null; k++) {
       const x = shift(p.y, p.mo, p.d, k), dd = sessionsOn(mk, x.y, x.mo, x.d, x.wd);
       if (dd.closed) continue;
-      for (const [a] of dd.s) if (k > 0 || a > mins) { res.openIn = k * 1440 + a - mins; break; }
+      for (const [a] of dd.s) if (k > 0 || a > mins) { res.openIn = realMins(m.tz, date, k * 1440 + a - mins); break; }
     }
   }
   return res;
@@ -1715,7 +1760,7 @@ if (!Array.isArray(cities)) {
   }
   cities = [here, ...prev.filter(c => c && !sameCity(c, here))];
 }
-cities = cities.filter(c => c && c.tz);
+cities = cities.filter(c => { try { fmtFor(c.tz); return !!c.tz && typeof c.name === "string"; } catch (e) { return false; } }); // unknown time zone (edited backup): left out
 const saveCities = () => save("hm3.cities", cities);
 let h12 = load("hm.h12", false);
 const weather = {};
@@ -1995,7 +2040,7 @@ function setActive(i) {
 q.addEventListener("input", () => {
   const v = norm(q.value.trim());
   clearTimeout(timer);
-  if (!v) { hideResults(); return; }
+  if (!v) { seq++; hideResults(); return; } // seq: an answer still on its way is ignored
   const local = BUILTIN.filter(c => !isTaken(c) && (norm(c.name).includes(v) || norm(cityName(c)).includes(v) || norm(countryName(c)).includes(v)))
     .sort((a, b) => (norm(cityName(a)).startsWith(v) ? 0 : 1) - (norm(cityName(b)).startsWith(v) ? 0 : 1) || cityName(a).localeCompare(cityName(b), LOCALE[lang]))
     .slice(0, 8);
@@ -2074,7 +2119,7 @@ const EX_NAMES = {
   ASX: "ASX (Sydney)", NSE: "NSE India", BSE: "BSE India", BMFBOVESPA: "B3 (São Paulo)", KRX: "Korea Exchange", SGX: "Singapore Exchange", BIST: "Borsa Istanbul",
   JSE: "Johannesburg Stock Exchange", BMV: "Bolsa Mexicana de Valores", NZX: "NZX", SET: "Stock Exchange of Thailand", TADAWUL: "Tadawul", DFM: "Dubai Financial Market",
   FX: "Forex (FXCM)", FX_IDC: "Forex (ICE Data)", OANDA: "Forex (OANDA)", FOREXCOM: "Forex (FOREX.com)", SAXO: "Saxo", PEPPERSTONE: "Pepperstone", FXCM: "FXCM",
-  BINANCE: "Binance", COINBASE: "Coinbase", BITSTAMP: "Bitstamp", KRAKEN: "Kraken", BYBIT: "Bybit", BITFINEX: "Bitfinex", OKX: "OKX", BITGET: "Bitget", CRYPTO: "Crypto (indice)",
+  BINANCE: "Binance", COINBASE: "Coinbase", BITSTAMP: "Bitstamp", KRAKEN: "Kraken", BYBIT: "Bybit", BITFINEX: "Bitfinex", OKX: "OKX", BITGET: "Bitget", CRYPTO: "Crypto (index)",
   CME: "CME", CME_MINI: "CME (mini)", COMEX: "COMEX", NYMEX: "NYMEX", CBOT: "CBOT", ICEUS: "ICE US", ICEEUR: "ICE Europe", EUREX: "Eurex",
   TVC: "TradingView (data)", SP: "S&P Dow Jones Indices", DJ: "Dow Jones Indices", INDEX: "Indices", ECONOMICS: "Economics", CAPITALCOM: "Capital.com", CURRENCYCOM: "Currency.com"
 };
@@ -2866,6 +2911,18 @@ Object.assign(T.zh, {"lsrc_ai": "AI", "lg_aiStart": "已使用 {ai}（{m}）开�
 Object.assign(T.ja, {"lsrc_ai": "AI", "lg_aiStart": "{ai}（{m}）で分析を開始：{n} 資産", "lg_aiDone": "{ai} でレポートを作成：送信 {i} トークン、受信 {o} トークン、{p} ページ", "lg_aiFail": "{ai} の分析を停止：{m}", "pfCsv": "CSV", "pfCsvAll": "すべてコピー (CSV)", "pfCsvTip": "このポートフォリオを CSV でクリップボードにコピー", "pfCsvAllTip": "すべてのポートフォリオと全体の集計を CSV でクリップボードにコピー", "pfCsvOk": "{n} 行をコピーしました。表計算ソフトに貼り付けてください。", "pfCsvFail": "ブラウザーがクリップボードへのアクセスを拒否しました。", "csvPf": "ポートフォリオ", "csvCode": "コード", "csvEx": "取引所", "csvDate": "購入日", "csvPxCur": "価格の通貨", "alOpensN": "取引開始（{w}）：{m}。", "alClosesN": "取引終了（{w}）：{m}。", "alDesc": "選択した取引所の取引開始時または終了時に、ちょうどの時刻か少し前に通知します。ページはタブで開いたままにしてください。", "lg_pfCsv": "CSV をコピーしました：{p}、{n} 行。", "ai": {"btn": "AI 分析", "title": "ポートフォリオの AI 分析", "intro": "AI に送られるのは、名称、比率、% で表したパフォーマンスだけです。金額や数量は一切送られません。", "warn": "このレポートは金融上の助言ではありません。投資の判断は各自の自由です。結果は使用する AI に大きく左右されるため、高性能な AI を優先してください。", "which": "使用する AI", "noKey": "キーなし", "noKeys": "AI のキーはまだ保存されていません。", "goSet": "設定を開く", "pfs": "分析するポートフォリオ", "none": "分析する項目を 1 つ以上選んでください。", "noVal": "選択した銘柄にはまだ価格がありません。価格を更新してから、もう一度お試しください。", "s1": "価格と履歴：{a} / {b}", "s2": "{ai} による資産シート：{a} / {b}", "s3": "{ai} による全体分析…", "s4": "PDF を作成中…", "busy": "{m} が混雑しています。{s} 秒後に再試行します…", "swap": "{m} は利用できません。{n} を試しています…", "wait": "数分かかることがあります。Finance Dash のタブは開いたままにしてください。", "ready": "レポートができました。", "open": "レポートを開く", "dl": "PDF をダウンロード", "close": "閉じる", "fail": "分析を完了できませんでした。", "cancelled": "分析をキャンセルしました。", "eKey": "{ai} が API キーを拒否しました。「設定 > AI 分析」で確認してください。", "eNet": "{ai} に接続できないか、ブラウザーからの呼び出しが受け付けられていません。", "eRate": "{ai} の利用枠、残高、またはリクエスト数の上限を超えています。", "eModel": "{ai} にはモデル「{m}」がありません。「設定 > AI 分析」で別のモデルを選んでください。", "eJson": "{ai} から利用できる回答が得られませんでした。もう一度試すか、別のモデルを選んでください。", "eLong": "{ai} の回答が途中で切れました。ポートフォリオを減らすか、別のモデルを選んでください。", "eRef": "{ai} がこのリクエストへの回答を拒否しました。", "eSrv": "{ai} は一時的に利用できません。数分後にもう一度お試しください。", "setDesc": "1 つ以上の AI の API キーを入力し、ポートフォリオのページからレポートを開始してください。分析の料金は、各 AI の提供元からあなたのアカウントに請求されます。", "key": "API キー", "model": "モデル", "getKey": "キーを取得", "saved": "保存しました。", "testOk": "キーは有効です。利用できるモデル：{n} 件", "testNo": "キーは有効ですが、モデル「{m}」はこの提供元の一覧にありません。", "store": "キーはこのブラウザーだけに保存されます。各キーは対応する AI にのみ送られ、設定のバックアップには含まれません。", "prof": "投資家プロフィール", "profDesc": "ポートフォリオがあなたに合っているかを AI が判断するために使います。", "hor": "投資期間", "tol": "リスク許容度", "obj": "目的", "h_short": "3 年未満", "h_medium": "3～5 年", "h_long": "5～10 年", "h_vlong": "10 年超", "t_low": "低い", "t_moderate": "中程度", "t_high": "高い", "o_preserve": "元本を守る", "o_income": "収入を得る", "o_balanced": "バランスのとれた成長", "o_growth": "最大限の成長", "rTitle": "ポートフォリオ分析", "rBy": "分析の執筆：{ai}（{m}）", "rSum": "要約", "rAxes": "テーマ別の評価", "rPrio": "優先度の高い助言", "rGlobal": "全体分析", "rPf": "ポートフォリオ：{p}", "rAlloc": "内訳", "byCls": "資産クラス別", "bySec": "セクター別", "byReg": "地域別", "byCur": "取引通貨別", "byPf": "ポートフォリオ別", "rStr": "強み", "rWeak": "弱み", "rTop": "主な保有銘柄", "rPos": "保有銘柄と助言", "rOver": "資産の重複", "rNoOver": "目立った重複は報告されていません。", "rRisk": "リスク", "rSim": "現在の構成の過去 3 年の推移（基準 100）", "rCorr": "主な保有銘柄の相関", "rScen": "シナリオ", "rMacro": "経済環境", "rTarget": "推奨配分", "cur": "現在", "tgt": "推奨", "rAdv": "助言", "rSheets": "資産シート", "rAnnex": "方法と限界", "mAssets": "資産", "mEff": "均等保有に換算した銘柄数", "mTop1": "最大の保有銘柄", "mTop5": "上位 5 銘柄", "mSim": "1 年間の試算パフォーマンス", "mVol": "ボラティリティ", "mDd": "3 年間の最大下落", "mBeta": "世界株に対するベータ", "mRc": "リスクの割合", "mGain": "購入後の損益", "mHigh": "1 年高値との差", "p1m": "1 か月", "p1y": "1 年", "p3y": "3 年", "weight": "比率", "state": "状態", "advice": "助言", "bench": "世界株", "ax_diversification": "分散", "ax_risk": "リスク水準", "ax_quality": "資産の質", "ax_currency": "通貨", "ax_profile": "プロフィールとの適合", "st_green": "良好", "st_orange": "要注意", "st_red": "懸念あり", "ad_add": "買い増し", "ad_hold": "保有", "ad_watch": "様子見", "ad_reduce": "縮小", "ad_sell": "売却", "pr_high": "優先度 高", "pr_medium": "優先度 中", "pr_low": "優先度 低", "im_none": "なし", "im_low": "小", "im_medium": "中", "im_high": "大", "im_severe": "非常に大", "sc_equity_crash": "株式市場の暴落", "sc_rates_up": "金利の急上昇", "sc_inflation": "高インフレの再来", "sc_recession": "世界的な景気後退", "sc_currency": "為替の不利な変動", "c_equity": "株式", "c_bond": "債券", "c_cash": "現金・預金", "c_real_estate": "不動産", "c_commodity": "コモディティ", "c_crypto": "暗号資産", "c_mixed": "複合資産", "c_other": "その他", "x_technology": "テクノロジー", "x_communication": "通信", "x_consumer_cyc": "一般消費財", "x_consumer_def": "生活必需品", "x_health": "ヘルスケア", "x_financials": "金融", "x_industrials": "資本財", "x_energy": "エネルギー", "x_materials": "素材", "x_utilities": "公益事業", "x_gov_bonds": "国債", "x_corp_bonds": "社債", "g_EZ": "ユーロ圏", "g_europe_other": "その他の欧州", "g_asia_other": "その他のアジア太平洋", "g_emerging_other": "その他の新興国", "g_global": "世界全体または該当なし", "f_activity": "概要", "f_valuation": "バリュエーション", "f_health": "財務の健全性", "f_income": "収益分配", "f_fees": "手数料", "f_outlook": "見通し", "f_events": "注目の日程", "f_risks": "リスク", "f_hold": "主な組入銘柄", "f_asof": "AI の情報の時点：{d}", "f_conf": "確信度：{c}", "na": "AI からの情報なし", "rCover": "リスクと試算パフォーマンスの数値は、価格履歴のある資産（全体の {p} %）が対象です。", "a_calc": "比率、パフォーマンス、リスクの数値は Finance Dash が計算します。資産の情報（セクター、地域、ETF の構成、ファンダメンタルズ）、評価、助言は AI によるものです。", "a_sim": "リスクの数値は、現在の構成を過去 3 年に当てはめた、配当を含まない試算です。実際の過去の成績ではありません。", "a_web": "AI はウェブに接続せず、自身の知識に基づいて回答します。最近の決算やニュースが含まれない場合があります。各シートの日付を確認してください。", "a_priv": "{ai} に送ったのは名称、比率、パーセンテージだけです。金額や数量は送っていません。", "a_miss": "価格がないため、分析から除外：{l}", "a_hist": "価格履歴が不足しているため、リスクの数値から除外：{l}", "a_disc": "この文書は情報提供のために自動作成されたものです。個別の投資助言ではなく、AI が誤ることもあります。売買の前に重要な点を確認してください。"}});
 Object.assign(T.ar, {"lsrc_ai": "الذكاء الاصطناعي", "lg_aiStart": "بدأ التحليل باستخدام {ai} ({m}): {n} من الأصول", "lg_aiDone": "أُنشئ التقرير باستخدام {ai}: أُرسل {i} رمزًا، واستُلم {o}، {p} صفحة", "lg_aiFail": "توقف التحليل باستخدام {ai}: {m}", "pfCsv": "CSV", "pfCsvAll": "نسخ الكل (CSV)", "pfCsvTip": "نسخ هذه المحفظة بصيغة CSV إلى الحافظة", "pfCsvAllTip": "نسخ كل المحافظ والملخص الإجمالي بصيغة CSV إلى الحافظة", "pfCsvOk": "عدد الصفوف المنسوخة: {n}. الصقها في جدول البيانات.", "pfCsvFail": "رفض المتصفح الوصول إلى الحافظة.", "csvPf": "المحفظة", "csvCode": "الرمز", "csvEx": "البورصة", "csvDate": "تاريخ الشراء", "csvPxCur": "عملة السعر", "alOpensN": "افتتاح {w}: {m}.", "alClosesN": "إغلاق {w}: {m}.", "alDesc": "إشعار عند افتتاح البورصات المختارة أو إغلاقها، في الموعد المحدد أو قبله بقليل. يجب أن تبقى الصفحة مفتوحة في علامة تبويب.", "lg_pfCsv": "نُسخ تصدير CSV: {p}، عدد الصفوف: {n}.", "ai": {"btn": "تحليل بالذكاء الاصطناعي", "title": "تحليل المحافظ بالذكاء الاصطناعي", "intro": "يتلقى الذكاء الاصطناعي الأسماء والأوزان والأداء بالنسبة المئوية فقط، ولا يتلقى أبدًا أي مبلغ أو كمية.", "warn": "هذا التقرير ليس نصيحة مالية، ولكل شخص حرية اتخاذ قراراته الاستثمارية. تعتمد النتيجة كثيرًا على الذكاء الاصطناعي المستخدم، لذا يُفضَّل اختيار الأقوى.", "which": "الذكاء الاصطناعي المستخدم", "noKey": "لا يوجد مفتاح", "noKeys": "لم يُحفظ أي مفتاح بعد.", "goSet": "فتح الإعدادات", "pfs": "المحافظ المراد تحليلها", "none": "اختر عنصرًا واحدًا على الأقل لتحليله.", "noVal": "لا يوجد سعر بعد لأي من المراكز المختارة. حدّث الأسعار ثم أعد المحاولة.", "s1": "الأسعار والبيانات التاريخية: {a} من {b}", "s2": "بطاقات الأصول من {ai}: {a} من {b}", "s3": "التحليل الشامل من {ai}…", "s4": "جارٍ إنشاء ملف PDF…", "busy": "{m} مثقل بالطلبات. محاولة جديدة خلال {s} ث…", "swap": "{m} غير متاح. جارٍ تجربة {n}…", "wait": "قد يستغرق ذلك عدة دقائق. أبقِ علامة تبويب Finance Dash مفتوحة.", "ready": "التقرير جاهز.", "open": "فتح التقرير", "dl": "تنزيل ملف PDF", "close": "إغلاق", "fail": "لم يكتمل التحليل.", "cancelled": "أُلغي التحليل.", "eKey": "رفض {ai} مفتاح API. تحقق منه في الإعدادات > تحليل بالذكاء الاصطناعي.", "eNet": "تعذر الوصول إلى {ai}، أو أنه لا يقبل الطلبات من المتصفح.", "eRate": "يفيد {ai} بتجاوز الحصة أو الرصيد أو عدد الطلبات.", "eModel": "لا يوفر {ai} النموذج «{m}». اختر نموذجًا آخر في الإعدادات > تحليل بالذكاء الاصطناعي.", "eJson": "لم يُرجع {ai} إجابة صالحة. أعد المحاولة أو اختر نموذجًا آخر.", "eLong": "انقطعت إجابة {ai}. اختر عددًا أقل من المحافظ أو نموذجًا آخر.", "eRef": "رفض {ai} الإجابة عن هذا الطلب.", "eSrv": "{ai} غير متاح مؤقتًا. أعد المحاولة بعد بضع دقائق.", "setDesc": "أدخل مفتاح API لخدمة ذكاء اصطناعي واحدة أو أكثر، ثم ابدأ التقرير من صفحة المحافظ. يحتسب كل مزوّد تكلفة التحليل على حسابك.", "key": "مفتاح API", "model": "النموذج", "getKey": "الحصول على مفتاح", "saved": "تم الحفظ.", "testOk": "المفتاح مقبول: {n} من النماذج متاحة.", "testNo": "المفتاح مقبول، لكن النموذج «{m}» ليس في قائمة هذا المزوّد.", "store": "تبقى المفاتيح في هذا المتصفح. يُرسل كل مفتاح إلى خدمته فقط، ولا يُدرج أي منها في النسخة الاحتياطية للإعدادات.", "prof": "ملف المستثمر", "profDesc": "يستخدمه الذكاء الاصطناعي للحكم على مدى ملاءمة محافظك لك.", "hor": "أفق الاستثمار", "tol": "تحمّل المخاطر", "obj": "الهدف", "h_short": "أقل من 3 سنوات", "h_medium": "من 3 إلى 5 سنوات", "h_long": "من 5 إلى 10 سنوات", "h_vlong": "أكثر من 10 سنوات", "t_low": "منخفض", "t_moderate": "متوسط", "t_high": "مرتفع", "o_preserve": "الحفاظ على رأس المال", "o_income": "تحقيق دخل", "o_balanced": "نمو متوازن", "o_growth": "أقصى نمو", "rTitle": "تحليل المحافظ", "rBy": "كتب التحليل {ai} ({m})", "rSum": "الملخص", "rAxes": "التقييم حسب الموضوع", "rPrio": "النصائح ذات الأولوية", "rGlobal": "التحليل الشامل", "rPf": "المحفظة: {p}", "rAlloc": "التوزيع", "byCls": "حسب فئة الأصول", "bySec": "حسب القطاع", "byReg": "حسب المنطقة", "byCur": "حسب عملة التداول", "byPf": "حسب المحفظة", "rStr": "نقاط القوة", "rWeak": "نقاط الضعف", "rTop": "أكبر المراكز", "rPos": "المراكز والنصائح", "rOver": "الأصول المتداخلة", "rNoOver": "لم يُشر إلى أي تداخل كبير.", "rRisk": "المخاطر", "rSim": "التركيبة الحالية خلال آخر 3 سنوات، الأساس 100", "rCorr": "الارتباط بين أكبر المراكز", "rScen": "السيناريوهات", "rMacro": "السياق الاقتصادي", "rTarget": "التوزيع المقترح", "cur": "الحالي", "tgt": "المقترح", "rAdv": "النصائح", "rSheets": "بطاقات الأصول", "rAnnex": "المنهج والحدود", "mAssets": "الأصول", "mEff": "ما يعادله من مراكز متساوية", "mTop1": "أكبر مركز", "mTop5": "أكبر خمسة مراكز", "mSim": "الأداء المحاكى خلال سنة", "mVol": "التقلب", "mDd": "أكبر خسارة في 3 سنوات", "mBeta": "بيتا مقابل الأسهم العالمية", "mRc": "الحصة من المخاطر", "mGain": "الربح منذ الشراء", "mHigh": "مقارنة بأعلى سعر في سنة", "p1m": "شهر واحد", "p1y": "سنة واحدة", "p3y": "3 سنوات", "weight": "الوزن", "state": "الحالة", "advice": "النصيحة", "bench": "الأسهم العالمية", "ax_diversification": "التنويع", "ax_risk": "مستوى المخاطر", "ax_quality": "جودة الأصول", "ax_currency": "العملات", "ax_profile": "الملاءمة مع الملف", "st_green": "إيجابي", "st_orange": "للمراقبة", "st_red": "مقلق", "ad_add": "زيادة", "ad_hold": "احتفاظ", "ad_watch": "مراقبة", "ad_reduce": "تخفيض", "ad_sell": "بيع", "pr_high": "أولوية عالية", "pr_medium": "أولوية متوسطة", "pr_low": "أولوية منخفضة", "im_none": "لا يوجد", "im_low": "ضعيف", "im_medium": "متوسط", "im_high": "قوي", "im_severe": "شديد", "sc_equity_crash": "انهيار أسواق الأسهم", "sc_rates_up": "ارتفاع حاد في أسعار الفائدة", "sc_inflation": "عودة التضخم المرتفع", "sc_recession": "ركود عالمي", "sc_currency": "حركة غير مواتية للعملات", "c_equity": "أسهم", "c_bond": "سندات", "c_cash": "نقد ومدخرات", "c_real_estate": "عقارات", "c_commodity": "سلع أولية", "c_crypto": "عملات مشفرة", "c_mixed": "أصول متنوعة", "c_other": "أخرى", "x_technology": "التكنولوجيا", "x_communication": "الاتصالات", "x_consumer_cyc": "السلع الكمالية", "x_consumer_def": "السلع الأساسية", "x_health": "الرعاية الصحية", "x_financials": "القطاع المالي", "x_industrials": "الصناعة", "x_energy": "الطاقة", "x_materials": "المواد", "x_utilities": "المرافق", "x_gov_bonds": "سندات حكومية", "x_corp_bonds": "سندات الشركات", "g_EZ": "منطقة اليورو", "g_europe_other": "بقية أوروبا", "g_asia_other": "بقية آسيا والمحيط الهادئ", "g_emerging_other": "أسواق ناشئة أخرى", "g_global": "عالمي أو لا ينطبق", "f_activity": "التعريف", "f_valuation": "التقييم", "f_health": "الوضع المالي", "f_income": "الدخل", "f_fees": "الرسوم", "f_outlook": "التوقعات", "f_events": "مواعيد للمتابعة", "f_risks": "المخاطر", "f_hold": "أهم المكونات", "f_asof": "تاريخ معلومات الذكاء الاصطناعي: {d}", "f_conf": "مستوى الثقة: {c}", "na": "لم يقدمه الذكاء الاصطناعي", "rCover": "تغطي أرقام المخاطر والأداء المحاكى {p} % من الإجمالي: الأصول التي لها بيانات تاريخية للأسعار.", "a_calc": "يحسب Finance Dash الأوزان والأداء وأرقام المخاطر. ويقدم الذكاء الاصطناعي معلومات الأصول (القطاع والمنطقة ومكونات صناديق ETF والبيانات الأساسية) والآراء والنصائح.", "a_sim": "تحاكي أرقام المخاطر التركيبة الحالية على مدى 3 سنوات دون توزيعات الأرباح. وهي ليست أداءك السابق الفعلي.", "a_web": "يعتمد الذكاء الاصطناعي على معرفته الخاصة دون الاتصال بالويب: قد تغيب نتائج أو أخبار حديثة. تحقق من التاريخ المبيّن في كل بطاقة.", "a_priv": "لم يُرسل إلى {ai} سوى الأسماء والأوزان والنسب المئوية. لم يُرسل أي مبلغ أو كمية.", "a_miss": "بلا سعر، لذا استُبعدت من التحليل: {l}", "a_hist": "بلا بيانات تاريخية كافية، لذا استُبعدت من أرقام المخاطر: {l}", "a_disc": "أُنشئ هذا المستند آليًا لأغراض إعلامية. وهو ليس نصيحة استثمارية شخصية، وقد يخطئ الذكاء الاصطناعي. تحقق من النقاط المهمة قبل الشراء أو البيع."}});
 Object.assign(T.hi, {"lsrc_ai": "AI", "lg_aiStart": "{ai} ({m}) से विश्लेषण शुरू: {n} एसेट", "lg_aiDone": "{ai} से रिपोर्ट बनी: {i} टोकन भेजे, {o} मिले, {p} पेज", "lg_aiFail": "{ai} से विश्लेषण रुका: {m}", "pfCsv": "CSV", "pfCsvAll": "सब कॉपी करें (CSV)", "pfCsvTip": "इस पोर्टफ़ोलियो को CSV में क्लिपबोर्ड पर कॉपी करें", "pfCsvAllTip": "सभी पोर्टफ़ोलियो और कुल सारांश को CSV में क्लिपबोर्ड पर कॉपी करें", "pfCsvOk": "{n} पंक्तियाँ कॉपी हुईं। इन्हें अपनी स्प्रेडशीट में चिपकाएँ।", "pfCsvFail": "ब्राउज़र ने क्लिपबोर्ड तक पहुँच की अनुमति नहीं दी।", "csvPf": "पोर्टफ़ोलियो", "csvCode": "कोड", "csvEx": "एक्सचेंज", "csvDate": "खरीद की तारीख", "csvPxCur": "भाव की मुद्रा", "alOpensN": "{w} खुल रहे हैं: {m}।", "alClosesN": "{w} बंद हो रहे हैं: {m}।", "alDesc": "चुने गए एक्सचेंज खुलने या बंद होने पर सूचना, ठीक समय पर या थोड़ा पहले। पेज एक टैब में खुला रहना चाहिए।", "lg_pfCsv": "CSV एक्सपोर्ट कॉपी हुआ: {p}, {n} पंक्तियाँ।", "ai": {"btn": "AI विश्लेषण", "title": "पोर्टफ़ोलियो का AI विश्लेषण", "intro": "AI को केवल नाम, भार और % में प्रदर्शन मिलता है। उसे कोई राशि या मात्रा कभी नहीं मिलती।", "warn": "यह रिपोर्ट वित्तीय सलाह नहीं है: निवेश के फ़ैसले लेने के लिए हर व्यक्ति स्वतंत्र है। नतीजा काफ़ी हद तक इस्तेमाल किए गए AI पर निर्भर करता है: सबसे शक्तिशाली AI को प्राथमिकता दें।", "which": "उपयोग किया जाने वाला AI", "noKey": "कुंजी नहीं है", "noKeys": "अभी तक कोई AI कुंजी सहेजी नहीं गई है।", "goSet": "सेटिंग्स खोलें", "pfs": "विश्लेषण के लिए पोर्टफ़ोलियो", "none": "विश्लेषण के लिए कम से कम एक चीज़ चुनें।", "noVal": "चुनी गई किसी भी होल्डिंग का भाव अभी उपलब्ध नहीं है। भाव ताज़ा करें, फिर दोबारा कोशिश करें।", "s1": "भाव और इतिहास: {b} में से {a}", "s2": "{ai} की एसेट शीट: {b} में से {a}", "s3": "{ai} का समग्र विश्लेषण…", "s4": "PDF बनाया जा रहा है…", "busy": "{m} पर अभी बहुत लोड है। {s} सेकंड में दोबारा कोशिश…", "swap": "{m} उपलब्ध नहीं है। {n} से कोशिश हो रही है…", "wait": "इसमें कई मिनट लग सकते हैं। Finance Dash का टैब खुला रखें।", "ready": "रिपोर्ट तैयार है।", "open": "रिपोर्ट खोलें", "dl": "PDF डाउनलोड करें", "close": "बंद करें", "fail": "विश्लेषण पूरा नहीं हो सका।", "cancelled": "विश्लेषण रद्द किया गया।", "eKey": "{ai} ने API कुंजी अस्वीकार कर दी। इसे सेटिंग्स > AI विश्लेषण में जाँचें।", "eNet": "{ai} तक पहुँचा नहीं जा सका, या वह ब्राउज़र से अनुरोध स्वीकार नहीं करता।", "eRate": "{ai} के अनुसार कोटा, क्रेडिट या अनुरोधों की सीमा पार हो गई है।", "eModel": "{ai} के पास मॉडल “{m}” नहीं है। सेटिंग्स > AI विश्लेषण में दूसरा मॉडल चुनें।", "eJson": "{ai} से उपयोगी उत्तर नहीं मिला। दोबारा कोशिश करें या दूसरा मॉडल चुनें।", "eLong": "{ai} का उत्तर बीच में कट गया। कम पोर्टफ़ोलियो चुनें या दूसरा मॉडल चुनें।", "eRef": "{ai} ने इस अनुरोध का उत्तर देने से मना कर दिया।", "eSrv": "{ai} फ़िलहाल उपलब्ध नहीं है। कुछ मिनट बाद दोबारा कोशिश करें।", "setDesc": "एक या अधिक AI की API कुंजी दर्ज करें, फिर पोर्टफ़ोलियो पेज से रिपोर्ट शुरू करें। हर AI प्रदाता अपने विश्लेषण का शुल्क आपके खाते से लेता है।", "key": "API कुंजी", "model": "मॉडल", "getKey": "कुंजी पाएँ", "saved": "सहेजा गया।", "testOk": "कुंजी स्वीकार हुई: {n} मॉडल उपलब्ध हैं।", "testNo": "कुंजी स्वीकार हुई, लेकिन मॉडल “{m}” इस प्रदाता की सूची में नहीं है।", "store": "कुंजियाँ इसी ब्राउज़र में रहती हैं। हर कुंजी केवल अपने AI को भेजी जाती है, और कोई भी सेटिंग्स के बैकअप में शामिल नहीं होती।", "prof": "निवेशक प्रोफ़ाइल", "profDesc": "AI इसी से परखता है कि आपके पोर्टफ़ोलियो आपके लिए उपयुक्त हैं या नहीं।", "hor": "निवेश अवधि", "tol": "जोखिम सहने की क्षमता", "obj": "लक्ष्य", "h_short": "3 साल से कम", "h_medium": "3 से 5 साल", "h_long": "5 से 10 साल", "h_vlong": "10 साल से अधिक", "t_low": "कम", "t_moderate": "मध्यम", "t_high": "अधिक", "o_preserve": "पूँजी की सुरक्षा", "o_income": "आय पाना", "o_balanced": "संतुलित वृद्धि", "o_growth": "अधिकतम वृद्धि", "rTitle": "पोर्टफ़ोलियो विश्लेषण", "rBy": "विश्लेषण लेखक: {ai} ({m})", "rSum": "सारांश", "rAxes": "विषय के अनुसार आकलन", "rPrio": "प्राथमिक सलाह", "rGlobal": "समग्र विश्लेषण", "rPf": "पोर्टफ़ोलियो: {p}", "rAlloc": "बँटवारा", "byCls": "एसेट वर्ग के अनुसार", "bySec": "सेक्टर के अनुसार", "byReg": "क्षेत्र के अनुसार", "byCur": "भाव की मुद्रा के अनुसार", "byPf": "पोर्टफ़ोलियो के अनुसार", "rStr": "मज़बूत पक्ष", "rWeak": "कमज़ोर पक्ष", "rTop": "सबसे बड़ी होल्डिंग", "rPos": "होल्डिंग और सलाह", "rOver": "एक जैसे एसेट", "rNoOver": "कोई बड़ा दोहराव नहीं बताया गया।", "rRisk": "जोखिम", "rSim": "पिछले 3 साल में मौजूदा मिश्रण, आधार 100", "rCorr": "सबसे बड़ी होल्डिंग के बीच सहसंबंध", "rScen": "परिदृश्य", "rMacro": "आर्थिक स्थिति", "rTarget": "सुझाया गया बँटवारा", "cur": "मौजूदा", "tgt": "सुझाव", "rAdv": "सलाह", "rSheets": "एसेट शीट", "rAnnex": "विधि और सीमाएँ", "mAssets": "एसेट", "mEff": "बराबर होल्डिंग के रूप में संख्या", "mTop1": "सबसे बड़ी होल्डिंग", "mTop5": "पाँच सबसे बड़ी होल्डिंग", "mSim": "1 साल का अनुमानित प्रदर्शन", "mVol": "अस्थिरता", "mDd": "3 साल में सबसे बड़ी गिरावट", "mBeta": "वैश्विक शेयरों के मुकाबले बीटा", "mRc": "जोखिम में हिस्सा", "mGain": "खरीद के बाद लाभ", "mHigh": "1 साल के उच्चतम से", "p1m": "1 महीना", "p1y": "1 साल", "p3y": "3 साल", "weight": "भार", "state": "स्थिति", "advice": "सलाह", "bench": "वैश्विक शेयर", "ax_diversification": "विविधीकरण", "ax_risk": "जोखिम का स्तर", "ax_quality": "एसेट की गुणवत्ता", "ax_currency": "मुद्राएँ", "ax_profile": "प्रोफ़ाइल से मेल", "st_green": "अनुकूल", "st_orange": "ध्यान दें", "st_red": "चिंताजनक", "ad_add": "बढ़ाएँ", "ad_hold": "बनाए रखें", "ad_watch": "नज़र रखें", "ad_reduce": "घटाएँ", "ad_sell": "बेचें", "pr_high": "उच्च प्राथमिकता", "pr_medium": "मध्यम प्राथमिकता", "pr_low": "कम प्राथमिकता", "im_none": "कोई नहीं", "im_low": "कम", "im_medium": "मध्यम", "im_high": "अधिक", "im_severe": "बहुत अधिक", "sc_equity_crash": "शेयर बाज़ार में भारी गिरावट", "sc_rates_up": "ब्याज दरों में तेज़ बढ़ोतरी", "sc_inflation": "ऊँची महँगाई की वापसी", "sc_recession": "वैश्विक मंदी", "sc_currency": "मुद्राओं में प्रतिकूल बदलाव", "c_equity": "शेयर", "c_bond": "बॉन्ड", "c_cash": "नकद और बचत", "c_real_estate": "रियल एस्टेट", "c_commodity": "कमोडिटी", "c_crypto": "क्रिप्टो", "c_mixed": "मिश्रित एसेट", "c_other": "अन्य", "x_technology": "टेक्नोलॉजी", "x_communication": "संचार", "x_consumer_cyc": "विवेकाधीन उपभोग", "x_consumer_def": "आवश्यक उपभोग", "x_health": "स्वास्थ्य सेवा", "x_financials": "वित्त", "x_industrials": "उद्योग", "x_energy": "ऊर्जा", "x_materials": "सामग्री", "x_utilities": "जन सुविधाएँ", "x_gov_bonds": "सरकारी बॉन्ड", "x_corp_bonds": "कॉर्पोरेट बॉन्ड", "g_EZ": "यूरो क्षेत्र", "g_europe_other": "बाकी यूरोप", "g_asia_other": "बाकी एशिया-प्रशांत", "g_emerging_other": "अन्य उभरते बाज़ार", "g_global": "वैश्विक या लागू नहीं", "f_activity": "यह क्या है", "f_valuation": "मूल्यांकन", "f_health": "वित्तीय स्थिति", "f_income": "आय", "f_fees": "शुल्क", "f_outlook": "संभावनाएँ", "f_events": "ध्यान रखने योग्य तारीखें", "f_risks": "जोखिम", "f_hold": "भीतर की मुख्य होल्डिंग", "f_asof": "AI की जानकारी की तारीख: {d}", "f_conf": "भरोसा: {c}", "na": "AI ने नहीं बताया", "rCover": "जोखिम और अनुमानित प्रदर्शन के आँकड़े कुल के {p} % पर आधारित हैं: वे एसेट जिनका भाव इतिहास उपलब्ध है।", "a_calc": "भार, प्रदर्शन और जोखिम के आँकड़े Finance Dash निकालता है। एसेट की जानकारी (सेक्टर, क्षेत्र, ETF की संरचना, मूलभूत आँकड़े), राय और सलाह AI देता है।", "a_sim": "जोखिम के आँकड़े मौजूदा मिश्रण को पिछले 3 साल पर लागू करके, लाभांश के बिना, निकाले गए हैं। ये आपका वास्तविक पिछला प्रदर्शन नहीं हैं।", "a_web": "AI वेब से जुड़े बिना अपनी जानकारी के आधार पर काम करता है: हाल के नतीजे या समाचार छूट सकते हैं। हर शीट पर दी गई तारीख देखें।", "a_priv": "{ai} को केवल नाम, भार और प्रतिशत भेजे गए। कोई राशि या मात्रा नहीं भेजी गई।", "a_miss": "भाव न होने से विश्लेषण में शामिल नहीं: {l}", "a_hist": "भाव का पर्याप्त इतिहास न होने से जोखिम के आँकड़ों में शामिल नहीं: {l}", "a_disc": "यह दस्तावेज़ जानकारी के लिए अपने आप बनता है। यह व्यक्तिगत निवेश सलाह नहीं है, और AI से गलती हो सकती है। खरीदने या बेचने से पहले मुख्य बातों की जाँच करें।"}});
+/* Alerts of the Clocks page, last session, horizon of an analysis */
+Object.assign(T.fr, {"alDesc": "Une notification quand les places boursières des villes de votre page Horloges ouvrent ou ferment, à l’heure exacte ou un peu avant. La page doit rester ouverte dans un onglet.", "alMarkets": "Places de la page Horloges :", "alOther": "Autres places (facultatif)", "alNoClock": "Aucune ville de la page Horloges n’a de place boursière suivie.", "lg_missDay": "{s} : la séance du {d} manque dans les cours gardés, nouvelle demande.", "lg_missStill": "{s} : la séance du {d} n’est pas encore disponible, dernier cours du {l}."}); T.fr.ai.profDesc = "L’IA s’en sert pour juger si vos portefeuilles vous conviennent. L’horizon choisi ici est celui proposé au lancement d’une analyse, où vous pouvez le changer.";
+Object.assign(T.en, {"alDesc": "A notification when the exchanges of the cities on your Clocks page open or close, at the exact time or shortly before. The page must stay open in a tab.", "alMarkets": "Exchanges of the Clocks page:", "alOther": "Other exchanges (optional)", "alNoClock": "No city on the Clocks page has a tracked exchange.", "lg_missDay": "{s}: the {d} session is missing from the kept prices, asking again.", "lg_missStill": "{s}: the {d} session is not available yet, last price from {l}."}); T.en.ai.profDesc = "The AI uses it to judge whether your portfolios suit you. The horizon chosen here is the one offered when you start an analysis, where you can change it.";
+Object.assign(T.es, {"alDesc": "Una notificación cuando las bolsas de las ciudades de tu página Relojes abren o cierran, a la hora exacta o poco antes. La página debe seguir abierta en una pestaña.", "alMarkets": "Bolsas de la página Relojes:", "alOther": "Otras bolsas (opcional)", "alNoClock": "Ninguna ciudad de la página Relojes tiene una bolsa seguida.", "lg_missDay": "{s}: falta la sesión del {d} en los precios guardados, nueva petición.", "lg_missStill": "{s}: la sesión del {d} aún no está disponible, último precio del {l}."}); T.es.ai.profDesc = "La IA lo usa para valorar si tus carteras te convienen. El horizonte elegido aquí es el que se propone al iniciar un análisis, donde puedes cambiarlo.";
+Object.assign(T.de, {"alDesc": "Eine Benachrichtigung, wenn die Börsen der Städte auf Ihrer Seite „Uhren“ öffnen oder schließen, zur genauen Uhrzeit oder kurz davor. Die Seite muss in einem Tab geöffnet bleiben.", "alMarkets": "Börsen der Seite „Uhren“:", "alOther": "Weitere Börsen (optional)", "alNoClock": "Keine Stadt auf der Seite „Uhren“ hat eine verfolgte Börse.", "lg_missDay": "{s}: Die Sitzung vom {d} fehlt in den gespeicherten Kursen, neue Anfrage.", "lg_missStill": "{s}: Die Sitzung vom {d} ist noch nicht verfügbar, letzter Kurs vom {l}."}); T.de.ai.profDesc = "Die KI beurteilt damit, ob Ihre Portfolios zu Ihnen passen. Der hier gewählte Horizont wird beim Start einer Analyse vorgeschlagen und lässt sich dort ändern.";
+Object.assign(T.it, {"alDesc": "Una notifica quando le borse delle città della pagina Orologi aprono o chiudono, all’ora esatta o poco prima. La pagina deve restare aperta in una scheda.", "alMarkets": "Borse della pagina Orologi:", "alOther": "Altre borse (facoltativo)", "alNoClock": "Nessuna città della pagina Orologi ha una borsa seguita.", "lg_missDay": "{s}: la seduta del {d} manca nei prezzi salvati, nuova richiesta.", "lg_missStill": "{s}: la seduta del {d} non è ancora disponibile, ultimo prezzo del {l}."}); T.it.ai.profDesc = "L’IA lo usa per valutare se i tuoi portafogli sono adatti a te. L’orizzonte scelto qui è quello proposto all’avvio di un’analisi, dove puoi cambiarlo.";
+Object.assign(T.pt, {"alDesc": "Uma notificação quando as bolsas das cidades da sua página Relógios abrem ou fecham, na hora exata ou pouco antes. A página deve ficar aberta em uma aba.", "alMarkets": "Bolsas da página Relógios:", "alOther": "Outras bolsas (opcional)", "alNoClock": "Nenhuma cidade da página Relógios tem uma bolsa acompanhada.", "lg_missDay": "{s}: falta a sessão de {d} nos preços guardados, novo pedido.", "lg_missStill": "{s}: a sessão de {d} ainda não está disponível, último preço de {l}."}); T.pt.ai.profDesc = "A IA o usa para avaliar se suas carteiras são adequadas a você. O horizonte escolhido aqui é o sugerido ao iniciar uma análise, onde você pode alterá-lo.";
+Object.assign(T.ru, {"alDesc": "Уведомление, когда биржи городов со страницы «Часы» открываются или закрываются, точно в срок или незадолго до этого. Страница должна оставаться открытой во вкладке.", "alMarkets": "Биржи страницы «Часы»:", "alOther": "Другие биржи (необязательно)", "alNoClock": "Ни у одного города на странице «Часы» нет отслеживаемой биржи.", "lg_missDay": "{s}: в сохранённых ценах нет сессии за {d}, повторный запрос.", "lg_missStill": "{s}: сессия за {d} пока недоступна, последняя цена от {l}."}); T.ru.ai.profDesc = "По нему ИИ оценивает, подходят ли вам портфели. Выбранный здесь срок предлагается при запуске анализа, где его можно изменить.";
+Object.assign(T.zh, {"alDesc": "“时钟”页面中各城市的交易所开市或休市时发出通知，可准时或稍微提前。页面必须在标签页中保持打开。", "alMarkets": "“时钟”页面的交易所：", "alOther": "其他交易所（可选）", "alNoClock": "“时钟”页面中没有城市对应受关注的交易所。", "lg_missDay": "{s}：已保存的价格缺少 {d} 的交易日，正在重新请求。", "lg_missStill": "{s}：{d} 的交易日数据尚不可用，最新价格为 {l}。"}); T.zh.ai.profDesc = "AI 据此判断您的投资组合是否适合您。此处选择的期限会在开始分析时作为默认值，您可以在那里更改。";
+Object.assign(T.ja, {"alDesc": "「時計」ページの都市の取引所が取引を開始または終了するときに、ちょうどの時刻か少し前に通知します。ページはタブで開いたままにしてください。", "alMarkets": "「時計」ページの取引所：", "alOther": "その他の取引所（任意）", "alNoClock": "「時計」ページに、対応する取引所のある都市がありません。", "lg_missDay": "{s}：保存済みの価格に {d} の取引日がないため、再取得します。", "lg_missStill": "{s}：{d} の取引日はまだ取得できません。最新の価格は {l} です。"}); T.ja.ai.profDesc = "ポートフォリオがあなたに合っているかを AI が判断するために使います。ここで選んだ期間は分析の開始時に初期値として表示され、そこで変更できます。";
+Object.assign(T.ar, {"alDesc": "إشعار عند افتتاح أو إغلاق بورصات المدن الموجودة في صفحة الساعات، في الموعد المحدد أو قبله بقليل. يجب أن تبقى الصفحة مفتوحة في علامة تبويب.", "alMarkets": "بورصات صفحة الساعات:", "alOther": "بورصات أخرى (اختياري)", "alNoClock": "لا توجد في صفحة الساعات مدينة لها بورصة متابَعة.", "lg_missDay": "{s}: جلسة {d} غير موجودة في الأسعار المحفوظة، جارٍ طلبها من جديد.", "lg_missStill": "{s}: جلسة {d} غير متاحة بعد، آخر سعر بتاريخ {l}."}); T.ar.ai.profDesc = "يستخدمه الذكاء الاصطناعي للحكم على مدى ملاءمة محافظك لك. الأفق المختار هنا هو المقترح عند بدء التحليل، ويمكنك تغييره هناك.";
+Object.assign(T.hi, {"alDesc": "आपके घड़ियाँ पेज के शहरों के एक्सचेंज खुलने या बंद होने पर सूचना, ठीक समय पर या थोड़ा पहले। पेज एक टैब में खुला रहना चाहिए।", "alMarkets": "घड़ियाँ पेज के एक्सचेंज:", "alOther": "अन्य एक्सचेंज (वैकल्पिक)", "alNoClock": "घड़ियाँ पेज के किसी शहर का कोई एक्सचेंज नहीं है।", "lg_missDay": "{s}: सहेजे गए भावों में {d} का सत्र नहीं है, फिर से माँगा जा रहा है।", "lg_missStill": "{s}: {d} का सत्र अभी उपलब्ध नहीं है, अंतिम भाव {l} का है।"}); T.hi.ai.profDesc = "AI इसी से परखता है कि आपके पोर्टफ़ोलियो आपके लिए उपयुक्त हैं या नहीं। यहाँ चुनी गई अवधि विश्लेषण शुरू करते समय सुझाई जाती है, जहाँ आप इसे बदल सकते हैं।";
 
 /* =========================================================
    Shared helpers for the newer sections
@@ -3013,6 +3070,7 @@ function normCur(cur, pts) {
   cur = String(cur || "").trim();
   if (cur === "GBp" || cur === "GBX" || cur === "GBx") return { cur: "GBP", pts: pts.map(p => [p[0], p[1] / 100]) };
   if (cur === "USc" || cur === "USX") return { cur: "USD", pts: pts.map(p => [p[0], p[1] / 100]) };
+  if (cur === "ZAc" || cur === "ZAC") return { cur: "ZAR", pts: pts.map(p => [p[0], p[1] / 100]) };
   if (cur === "USDT" || cur === "USDC" || cur === "BUSD") return { cur: "USD", pts };
   return { cur: cur.toUpperCase() || "USD", pts };
 }
@@ -3166,9 +3224,9 @@ function tvDirect(symbol, bars) {
     ws.onclose = () => { const er = new Error(gotMsg ? "connection closed" : "connection refused by TradingView"); er.blocked = !gotMsg; finish(er); };
   });
 }
-function barsToSeries(j) {
-  const byDay = new Map();
-  (j.bars || []).forEach(b => { if (b[1] != null && isFinite(b[1])) byDay.set(Math.floor(b[0] / 86400), +b[1]); });
+function barsToSeries(j, a) {
+  const byDay = new Map(), dayOf = candleDayFn(a, "DAY_1");
+  (j.bars || []).forEach(b => { if (b[1] != null && isFinite(b[1])) byDay.set(dayOf(new Date(b[0] * 1000).toISOString()), +b[1]); });
   const pts = [...byDay.entries()].sort((x, y) => x[0] - y[0]);
   if (!pts.length) throw fdErr("nodata");
   return normCur(j.currency || "USD", pts);
@@ -3177,17 +3235,23 @@ async function fetchTVService(a, bars) {
   const r = await fetchT(`${dataUrl.replace(/\/+$/, "")}/api/tv?symbol=${encodeURIComponent(a.symbol)}&bars=${bars}${dsKeyQs()}`, null, 30000);
   let j = null; try { j = await r.json(); } catch (e) {}
   if (!r.ok || !j || !Array.isArray(j.bars) || !j.bars.length) throw new Error((j && j.error) || ("HTTP " + r.status));
-  return barsToSeries(j);
+  return barsToSeries(j, a);
+}
+/* Another source can give this price when the API does not answer */
+function hasFallback(a) {
+  if (FD_API.tryDirectTradingView && !tvDirectOff || FD_API.tryCloudflareService && dataUrl) return true;
+  const s = dataSourceOf(a);
+  return !!s && (s.kind === "binance" ? !!FD_API.fallbackBinance : !!(tdKey && FD_API.fallbackTwelveData));
 }
 async function fetchDaily(a, bars, interval) {
-  const errs = [];
+  const errs = []; let code; // code of a fatal API error, kept for isFatal
   if (apiBase()) {
     try { return await fetchApi(a, bars, interval); }
-    catch (e) { errs.push("API TvDataFeed : " + e.message); }
+    catch (e) { errs.push("API TvDataFeed : " + e.message); if (isFatal(e)) code = e.code; }
   }
-  if (interval && interval !== "DAY_1") throw new Error(errs.join(" ; ") || t("bNoApi")); // the other sources only provide daily data
+  if (interval && interval !== "DAY_1") throw Object.assign(new Error(errs.join(" ; ") || t("bNoApi")), { code }); // the other sources only provide daily data
   if (FD_API.tryDirectTradingView && !tvDirectOff) {
-    try { return barsToSeries(await tvDirect(a.symbol, bars)); }
+    try { return barsToSeries(await tvDirect(a.symbol, bars), a); }
     catch (e) { errs.push("TradingView (direct) : " + e.message); if (e.blocked) tvDirectOff = true; }
   }
   if (FD_API.tryCloudflareService && dataUrl) {
@@ -3215,23 +3279,26 @@ async function fetchDaily(a, bars, interval) {
   }
   if (!apiBase() && FD_API.tryDirectTradingView && !dataUrl && tvDirectOff) errs.push(t("dsHint"));
   if (errs.length > (apiBase() ? 1 : 0)) fdLog("warn", "data", "srcErr", { s: a.symbol, m: errs.slice(apiBase() ? 1 : 0).join(" ; ") });
-  throw new Error(errs.join(" ; ") || t("chUnsupported"));
+  throw Object.assign(new Error(errs.join(" ; ") || t("chUnsupported")), { code });
 }
 /* ---------- Market closed: no API call, the last known price is kept ----------
    The price is reused as is if it was fetched AFTER its exchange's last close
-   (15 min margin for closing auctions): it then contains the last session.
-   Otherwise (first page load, price older than the close), a single call is made.
+   (15 min margin for closing auctions) AND if it holds the last session (see lastSessionDay): the API can answer
+   without it, when its own call to TradingView failed or when the last candle was not published yet.
+   Otherwise (first page load, price older than the close, last session missing), a call is made.
    Hours and holidays: those of the Exchanges page. Unknown exchange: always queried. */
-const CLOSE_GRACE_MIN = 15;
-function minsSinceClose(mk, now) {
+const CLOSE_GRACE_MIN = 15, MISS_WAIT = 30 * 60 * 1000; // last session missing: automatic retry every 30 min
+/* Last close of an exchange: { mins: minutes since then, day: its date } */
+function lastClose(mk, now) {
   const m = MARKETS[mk];
   if (!m || m.special === "crypto") return null;
   const p = parts(m.tz, now), wd = shift(p.y, p.mo, p.d, 0).wd, mins = p.h * 60 + p.m + p.s / 60;
-  if (m.special === "fx") return ((wd - 5 + 7) % 7) * 1440 + mins - 1020; // since Friday 5 pm (New York)
+  const at = (k, end) => { const x = shift(p.y, p.mo, p.d, -k); return { mins: -realMins(m.tz, now, end - mins - k * 1440), day: Date.UTC(x.y, x.mo - 1, x.d) / 86400000 }; };
+  if (m.special === "fx") return at((wd - 5 + 7) % 7, 1020); // Friday 5 pm (New York)
   for (let k = 0; k < 14; k++) {
     const x = shift(p.y, p.mo, p.d, -k), dd = sessionsOn(mk, x.y, x.mo, x.d, x.wd);
     if (dd.closed) continue;
-    for (let i = dd.s.length - 1; i >= 0; i--) { const end = dd.s[i][1]; if (k > 0 || end <= mins) return k * 1440 + mins - end; }
+    for (let i = dd.s.length - 1; i >= 0; i--) { const end = dd.s[i][1]; if (k > 0 || end <= mins) return at(k, end); }
   }
   return null;
 }
@@ -3252,9 +3319,20 @@ function closedSinceMs(a) {
     const we = weekendSinceMs(a); if (we != null) return we;
     const mk = marketOfChart(a), now = new Date();
     if (!mk || !MARKETS[mk] || marketAt(mk, now).open) return null;
-    const since = minsSinceClose(mk, now);
+    const last = lastClose(mk, now), since = last && last.mins;
     if (since == null || since < CLOSE_GRACE_MIN) return null; // just after the close: wait for the final price
     return Date.now() - (since - CLOSE_GRACE_MIN) * 60000;     // time from which a price is "final"
+  } catch (e) { return null; }
+}
+/* Day the last candle must have (at least) while the market is closed; null = no way to tell: weekly and monthly series,
+   cryptos, unknown exchange, and FRED or ECONOMICS, which publish days later.
+   Currencies and TVC rates: a daily candle can carry the date of the evening it starts, hence one day of margin. */
+function lastSessionDay(a, iv) {
+  if (iv !== "DAY_1") return null;
+  try {
+    if (WEEKEND_EX.has(exOf(a))) return exOf(a) === "TVC" && weekendSinceMs(a) != null ? Math.floor(weekendSinceMs(a) / 86400000) - 1 : null;
+    const mk = marketOfChart(a), last = mk && lastClose(mk, new Date());
+    return last ? last.day - (MARKETS[mk].special === "fx" ? 1 : 0) : null;
   } catch (e) { return null; }
 }
 /* Cached series of the same symbol and interval, whatever the number of bars asked for
@@ -3282,12 +3360,17 @@ async function getDaily(a, force, bars, interval, ttl) {
   const closedAt = closedSinceMs(a);
   // a.needDay: the history must go back to that day (exchange rate at an old purchase date), otherwise it is fetched again
   const fits = m => a.needDay == null || (m.pts.length && m.pts[0][0] <= a.needDay + 4) || (m.from != null && m.from <= a.needDay); // from: all the history there is
+  const lastDay = closedAt != null ? lastSessionDay(a, iv) : null, dayIso = n => dayDate(n).toISOString().slice(0, 10);
+  const hasLast = m => lastDay == null || m.pts[m.pts.length - 1][0] >= lastDay;
+  let missing = false;
   if (closedAt != null) {
-    // market closed: no call if a series fetched after the close exists (any length at least the one asked for)
-    const c = pxCached(a.symbol, iv, bars).find(([, m]) => m.t >= closedAt && fits(m));
-    if (c) { const m = c[1]; pxMem[key] = m; m.closed = true; pxStats.closed++; return m; }
+    // market closed: no call if a series fetched after the close exists (any length at least the one asked for) with the last session in it
+    const got = pxCached(a.symbol, iv, bars).filter(([, m]) => m.t >= closedAt && fits(m)), c = got.find(([, m]) => hasLast(m));
+    const use = c || (got.length && Date.now() - got[0][1].t < (force ? 60000 : MISS_WAIT) ? got[0] : null); // just asked for: not again yet
+    if (use) { pxMem[key] = use[1]; pxStats.closed++; return use[1]; }
+    if (got.length) { missing = true; fdLog("info", "data", "missDay", { s: a.symbol, d: dayIso(lastDay) }); }
   }
-  if (!force) {
+  if (!force && !missing) {
     const m = pxMem[key] || load("hm.px." + key, null);
     if (m && m.pts && fits(m) && Date.now() - m.t < Math.max(PX_TTL_MIN, ttl || pfRefreshMs())) { pxMem[key] = m; pxStats.cache++; return m; }
   }
@@ -3304,6 +3387,7 @@ async function getDaily(a, force, bars, interval, ttl) {
         throw e;
       }
       const obj = { t: Date.now(), cur: d.cur, pts: d.pts };
+      if (!hasLast(obj)) fdLog("warn", "data", "missStill", { s: a.symbol, d: dayIso(lastDay), l: dayIso(obj.pts[obj.pts.length - 1][0]) });
       if (a.needDay != null && !fits(obj)) obj.from = a.needDay; // the source has nothing older: do not ask again
       pxMem[key] = obj;
       try { localStorage.setItem("hm.px." + key, JSON.stringify(obj)); } catch (e) { purgePx(); }
@@ -3317,6 +3401,7 @@ async function getFx(from, to, bars, needDay) {
   if (!from || !to || from === to) return null;
   try { return await getDaily({ symbol: "FX_IDC:" + from + to, needDay }, false, bars); }
   catch (e) {
+    if (isFatal(e)) { if (e.cached) return e.cached; throw e; } // API down: the reverse pair would fail too
     const inv = await getDaily({ symbol: "FX_IDC:" + to + from, needDay }, false, bars);
     return { t: inv.t, cur: to, pts: inv.pts.map(p => [p[0], 1 / p[1]]) };
   }
@@ -3450,6 +3535,7 @@ function paintWatchStatus() { $("watchList").querySelectorAll(".lrow").forEach(r
    ========================================================= */
 const ECO_COUNTRIES = ["us", "eu", "gb", "de", "jp", "cn", "ca", "au", "ch", "fr", "it", "es"];
 let eco = load("hm.eco", { imp: "0,1", countries: ["us", "eu", "gb", "de", "cn", "jp"] });
+if (!eco || !Array.isArray(eco.countries)) eco = { imp: "0,1", countries: ["us", "eu", "gb", "de", "cn", "jp"] };
 let ecoMounted = false;
 function renderEcoFilters() {
   $("ecoImp").innerHTML = [["-1,0,1", "impAll"], ["0,1", "impMid"], ["1", "impHigh"]].map(([v, k]) => `<option value="${v}"${v === eco.imp ? " selected" : ""}>${esc(t(k))}</option>`).join("");
@@ -4009,21 +4095,23 @@ async function loadPfData(force) {
     }
   };
   pfStatus = "";
+  let down = null; // key refused or service stopped: only the assets that have another source are still asked for
   for (const p of list) {
     if (my !== pfLoadSeq || !visible()) { pfFetchSym = null; pfProgress = null; paintPfRefresh(); return false; } // page left: stop
+    if (down && !hasFallback(p)) { done++; continue; }
     pfFetchSym = p.symbol; pfProgress = { a: done + 1, b: list.length }; paintPfRefresh(); pfPaint();
     const prevErr = pfData[p.symbol];
     if (!force && prevErr && prevErr.err && Date.now() - (prevErr.t || 0) < 10 * 60000) { done++; pfFetchSym = null; continue; } // recent failure (less than 10 min): no new attempt, so as not to hammer the API
     try { pfData[p.symbol] = await getDaily(p, force, 10); }
     catch (e) {
       pfData[p.symbol] = e.cached || { err: dataErrText(e), t: Date.now() };
-      if (isFatal(e)) { // key refused, service stopped: do not insist, show the last known prices
-        fdLog("error", "pf", "pfFatal", { m: e.message });
+      if (isFatal(e) && !down) { // key refused, service stopped: do not insist, show the last known prices
+        down = e; fdLog("error", "pf", "pfFatal", { m: e.message });
         for (const q of list) if (!pfData[q.symbol] || pfData[q.symbol].err) { const c = pxJoined(q.symbol); if (c) pfData[q.symbol] = c; }
         for (const k of Object.keys(pfFx)) if (!pfFx[k].pts) delete pfFx[k];
         const seenFx = new Set();
         for (const pf of portfolios) for (const q of pf.positions) { const d = pfData[q.symbol], c = d && d.cur; if (!c || c === pf.currency || seenFx.has(c + pf.currency)) continue; seenFx.add(c + pf.currency); const f = pxJoined("FX_IDC:" + c + pf.currency); if (f && !pfFx[c + pf.currency]) pfFx[c + pf.currency] = f; }
-        break;
+        for (const q of list) if (!pfData[q.symbol] && !hasFallback(q)) pfData[q.symbol] = { err: dataErrText(e), t: Date.now() };
       }
     }
     const d = pfData[p.symbol];
@@ -4130,6 +4218,7 @@ $("posSave").onclick = () => {
   if (!(qty > 0) || !(buy > 0)) { flash("posMsg", t("posBad"), true); return; }
   const data = Object.assign({}, posAsset, { qty, buy, date: $("posDate").value || "", manual: man > 0 ? man : null });
   fdLog("info", "pf", posEdit ? "posEdited" : "posAdded", { s: assetName(data), p: pf.name });
+  if (posEdit && posEdit.symbol !== data.symbol) delete posEdit.cur; // currency of the former asset
   if (posEdit) Object.assign(posEdit, data); else pf.positions.push(Object.assign({ id: "q" + Date.now() }, data));
   savePf(); posDlg.close(); renderPortfolio(); pfRun(false);
 };
@@ -4137,21 +4226,36 @@ $("posSave").onclick = () => {
 /* =========================================================
    9. Market open and close alerts
    ========================================================= */
-let alerts = Object.assign({ on: true, lead: 0, open: true, close: true, markets: [] }, load("hm.alerts", {}));
-if (!alerts.markets.length) alerts.markets = followedMarkets().filter(m => !MARKETS[m].special);
+/* Exchanges concerned: those of the cities of the Clocks page, read at each check (a city added or removed counts at once).
+   off = exchanges of the Clocks page switched off here; extra = other exchanges ticked here (none by default).
+   The "markets" list of earlier versions, which also held the exchanges of the charts, watchlist and portfolios, is dropped. */
+let alerts = Object.assign({ on: true, lead: 0, open: true, close: true, off: [], extra: [] }, load("hm.alerts", {}));
+delete alerts.markets;
+for (const k of ["off", "extra"]) alerts[k] = (Array.isArray(alerts[k]) ? alerts[k] : []).filter(m => MARKETS[m] && MARKETS[m].special !== "crypto");
+const clockMarkets = () => [...new Set(cities.map(c => COUNTRY_MARKET[c.cc]).filter(Boolean))];
+function alertMarkets() {
+  const ck = clockMarkets();
+  return [...ck.filter(m => !alerts.off.includes(m)), ...alerts.extra.filter(m => !ck.includes(m))];
+}
 const saveAlerts = () => save("hm.alerts", alerts);
 function renderAlertsPanel() {
   $("alOn").checked = alerts.on; $("alOpen").checked = alerts.open; $("alClose").checked = alerts.close;
   $("alLead").innerHTML = [0, 5, 15, 30, 60].map(n => `<option value="${n}"${n === alerts.lead ? " selected" : ""}>${esc(n ? t("alLeadMin", { n }) : t("alLeadAt"))}</option>`).join("");
-  const mks = Object.keys(MARKETS).filter(m => MARKETS[m].special !== "crypto").sort((a, b) => MARKETS[a].name.localeCompare(MARKETS[b].name));
-  $("alMarkets").innerHTML = mks.map(m => `<label class="chk"><input type="checkbox" value="${m}"${alerts.markets.includes(m) ? " checked" : ""}> ${esc(MARKETS[m].name)}</label>`).join("");
+  const ck = clockMarkets(), on = alertMarkets(), byName = (a, b) => MARKETS[a].name.localeCompare(MARKETS[b].name);
+  const box = m => `<label class="chk"><input type="checkbox" value="${m}"${on.includes(m) ? " checked" : ""}> ${esc(MARKETS[m].name)}</label>`;
+  $("alMarkets").innerHTML = ck.sort(byName).map(box).join("") || `<p class="note">${esc(t("alNoClock"))}</p>`;
+  $("alOthers").innerHTML = Object.keys(MARKETS).filter(m => MARKETS[m].special !== "crypto" && !ck.includes(m)).sort(byName).map(box).join("");
 }
 ["alOn", "alOpen", "alClose", "alLead"].forEach(id => $(id).addEventListener("change", () => {
   alerts.on = $("alOn").checked; alerts.open = $("alOpen").checked; alerts.close = $("alClose").checked; alerts.lead = +$("alLead").value;
   saveAlerts(); flash("alMsg", t("alSaved"));
   if (alerts.on && "Notification" in window && Notification.permission === "default") Notification.requestPermission().catch(() => {});
 }));
-$("alMarkets").addEventListener("change", () => { alerts.markets = [...$("alMarkets").querySelectorAll("input:checked")].map(i => i.value); saveAlerts(); flash("alMsg", t("alSaved")); });
+["alMarkets", "alOthers"].forEach(id => $(id).addEventListener("change", e => {
+  const m = e.target.value, key = id === "alMarkets" ? "off" : "extra", inList = key === "off" ? !e.target.checked : e.target.checked;
+  alerts[key] = alerts[key].filter(x => x !== m).concat(inList ? [m] : []);
+  saveAlerts(); flash("alMsg", t("alSaved"));
+}));
 $("alPerm").onclick = async () => {
   try { const r = "Notification" in window ? await Notification.requestPermission() : "denied"; flash("alMsg", r === "granted" ? t("alPermOk") : t("alPermNo"), r !== "granted"); }
   catch (e) { flash("alMsg", t("alPermNo"), true); }
@@ -4183,8 +4287,7 @@ function checkAlerts(at) {
   const t1 = (at || new Date()).getTime(), t0 = Math.max(alPrev == null ? t1 : alPrev, t1 - AL_LATE); alPrev = t1;
   if (!alerts.on) return;
   const due = new Map();
-  for (const mk of alerts.markets) {
-    if (!MARKETS[mk] || MARKETS[mk].special === "crypto") continue;
+  for (const mk of alertMarkets()) {
     for (const base of t0 < t1 ? [t0, t1] : [t1]) {
       const st = marketAt(mk, new Date(base)), evs = [];
       if (alerts.open && !st.open && st.openIn != null) evs.push(["open", st.openIn]);
@@ -5068,7 +5171,7 @@ async function aiCollect(ids, step, check) {
   let done = 0, dead = false;
   const fetchH = async a => {
     step(Math.min(++done, total), total);
-    if (dead) return pxJoined(a.symbol);
+    if (dead && !hasFallback(a)) return pxJoined(a.symbol);
     try { return await getDaily(a, false, AI_BARS, null, AI_HIST_TTL); }
     catch (e) { if (isFatal(e)) dead = true; return e.cached || pxJoined(a.symbol); }
   };
@@ -5450,8 +5553,8 @@ async function aiSheets(id, d, c, step) {
   d.all.forEach(a => { if (!out[a.id]) out[a.id] = aiNormSheet(null, a); });
   return out;
 }
-async function aiAnalyse(id, d, sheets, c) {
-  const req = { system: aiSystem(), user: aiAnalysisPrompt(d, sheets, aiProfile()), schema: AI_SCHEMA.analysis, name: "portfolio_analysis" };
+async function aiAnalyse(id, d, sheets, c, profile) {
+  const req = { system: aiSystem(), user: aiAnalysisPrompt(d, sheets, profile), schema: AI_SCHEMA.analysis, name: "portfolio_analysis" };
   const okPart = x => x && x.headline && x.summary, full = j => j && okPart(j.global) && d.pfs.every(p => aiArr(j.portfolios).some(q => q && q.id === p.id && okPart(q)));
   let a = await aiCall(id, req, c), j = aiParse(a.text);
   if (!full(j)) { const b = await aiCall(id, req, c), k = aiParse(b.text); if (full(k) || !j) { j = k; a = b; } }
@@ -5585,7 +5688,7 @@ function pdfSegments(s) {
    ========================================================= */
 const RC = { ink: "#16243a", muted: "#5b6a7e", line: "#d8dfe8", soft: "#f3f6fa", navy: "#142c52", gold: "#f2b544", bar: "#3a6ea8", bar2: "#b9c6d6", green: "#1c8558", orange: "#c26a0a", red: "#c0322b", none: "#8a97a8" };
 const RSOFT = { green: "#e6f4ed", orange: "#fdf0df", red: "#fbe7e5", none: "#eef1f5" };
-async function aiReport(d, sheets, an, who) {
+async function aiReport(d, sheets, an, who, prof) {
   const L = k => t("ai." + k), D = pdfDoc({ title: `${L("rTitle")} – ${dayTxt(todayNum())}`, lang, rtl: RTL_LANGS.has(lang) });
   const ML = 44, CW = PDF_W - 2 * ML, TOP = 54, BOT = PDF_H - 40; let y = TOP;
   const pc = (v, dg = 1) => v == null || !isFinite(v) ? "—" : nf(v, dg) + " %", sg = v => v == null || !isFinite(v) ? "—" : pctTxt(v, 1), col = v => v == null || Math.abs(v) < 0.05 ? RC.ink : v > 0 ? RC.green : RC.red;
@@ -5662,7 +5765,7 @@ async function aiReport(d, sheets, an, who) {
       D.rect(l, y0 + 3, 10, 3, RC.navy); D.text(l + 14, y0 + 7.4, L("cur"), 7.8, { c: RC.ink }); if (c2) { const q = l + 26 + D.width(pdfClean(L("cur")), 7.8); D.rect(q, y0 + 3, 10, 3, RC.gold); D.text(q + 14, y0 + 7.4, L("bench"), 7.8, { c: RC.ink }); }
     }); } }, 12); };
   /* ---------- 1. Summary ---------- */
-  D.page(); D.mark(L("rSum"), 0); const G = an.global, prof = aiProfile();
+  D.page(); D.mark(L("rSum"), 0); const G = an.global;
   D.rect(0, 0, PDF_W, 128, RC.navy); D.rect(0, 128, PDF_W, 4, RC.gold);
   D.text(ML, 40, "Finance Dash", 11, { b: 1, c: RC.gold }); D.text(ML, 70, L("rTitle"), 25, { b: 1, c: "#ffffff" });
   D.text(ML, 91, `${dayTxt(todayNum(), { month: "long", day: "numeric" })} · ${t("ai.rBy", { ai: who.name, m: who.model })}`, 9.6, { c: "#d5deea" });
@@ -5733,6 +5836,7 @@ $("aiRows").innerHTML = Object.entries(AI_PROV).map(([id, p]) => `<div class="ai
     <div class="kmsg" id="aiS_${id}" role="status"></div>
   </div>`).join("");
 Object.keys(AI_PROV).forEach(id => setupEye("aiE_" + id, "aiK_" + id));
+const aiOptions = (field, pre, v) => AI_PROFILE[field].map(k => `<option value="${k}"${k === v ? " selected" : ""}>${esc(t("ai." + pre + "_" + k))}</option>`).join("");
 function paintAi() {
   for (const id in AI_PROV) {
     const row = document.querySelector(`.airow[data-ai="${id}"]`), k = $("aiK_" + id), m = $("aiM_" + id), name = AI_PROV[id].name;
@@ -5747,8 +5851,8 @@ function paintAi() {
     row.querySelector('[data-do="test"]').disabled = del.disabled = !aiKey(id);
     $("aiE_" + id)._paint();
   }
-  const p = aiProfile(), opt = (el, keys, pre, v) => { $(el).innerHTML = keys.map(k => `<option value="${k}"${k === v ? " selected" : ""}>${esc(t("ai." + pre + "_" + k))}</option>`).join(""); };
-  opt("aiHor", AI_PROFILE.horizon, "h", p.horizon); opt("aiTol", AI_PROFILE.risk, "t", p.risk); opt("aiObj", AI_PROFILE.goal, "o", p.goal);
+  const p = aiProfile();
+  $("aiHor").innerHTML = aiOptions("horizon", "h", p.horizon); $("aiTol").innerHTML = aiOptions("risk", "t", p.risk); $("aiObj").innerHTML = aiOptions("goal", "o", p.goal);
 }
 function aiSet(id, key, model) {
   const o = {}; if (key) o.key = key; if (model && model !== AI_PROV[id].model) o.model = model;
@@ -5797,9 +5901,9 @@ function aiStage(s) { // "form", "run" or "done"
 function aiOpen() {
   if (aiDlg.open) return;
   const last = load("hm.aiLast", ""), have = Object.keys(AI_PROV).filter(aiKey), cur = have.includes(last) ? last : have[0] || "";
-  $("aiSel").innerHTML = Object.entries(AI_PROV).map(([id, p]) => `<option value="${id}"${id === cur ? " selected" : ""}${aiKey(id) ? "" : " disabled"}>${esc(p.name + (aiKey(id) ? ` (${aiModel(id)})` : ` – ${t("ai.noKey")}`))}</option>`).join("");
-  if (!cur) $("aiSel").selectedIndex = -1;
-  $("aiNoKey").hidden = !!cur; $("aiSel").disabled = !cur;
+  $("aiSel").innerHTML = have.map(id => `<option value="${id}"${id === cur ? " selected" : ""}>${esc(`${AI_PROV[id].name} (${aiModel(id)})`)}</option>`).join(""); // only the AIs that have a key
+  $("aiNoKey").hidden = !!cur; $("aiSelBox").hidden = $("aiHorBox").hidden = !cur;
+  $("aiRunHor").innerHTML = aiOptions("horizon", "h", aiProfile().horizon); // the one from Settings, for this analysis only if changed
   const items = portfolios.filter(p => p.positions.length).map(p => [p.id, p.name, t("pfNPos", { n: p.positions.length })]);
   const own = assets.filter(a => +a.value > 0); if (own.length) items.push(["assets", t("asTitle"), t("asCount", { n: own.length })]);
   $("aiPfs").innerHTML = items.map(([id, n, c]) => `<label class="chk"><input type="checkbox" value="${esc(id)}" checked> <span>${esc(n)}</span> <small>${esc(c)}</small></label>`).join("") || `<p class="note">${esc(t("pfEmpty"))}</p>`;
@@ -5817,7 +5921,8 @@ $("aiOk").onclick = () => {
   if (!id || !aiKey(id)) return;
   if (!ids.length) { $("aiMsg").textContent = t("ai.none"); return; }
   save("hm.aiLast", id);
-  aiGo(id, ids, window.open("", "_blank")); // opened during the click: browsers block tabs opened later
+  const profile = Object.assign(aiProfile(), { horizon: $("aiRunHor").value });
+  aiGo(id, ids, profile, window.open("", "_blank")); // opened during the click: browsers block tabs opened later
 };
 const aiFileName = () => { const d = new Date(), p = n => String(n).padStart(2, "0"); return `FinanceDashAnalyse-${d.getFullYear()}-${[d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds()].map(p).join("-")}.pdf`; };
 /* Waiting page in the new tab, replaced by the PDF when it is ready */
@@ -5855,7 +5960,7 @@ function aiShow(w) {
     return true;
   } catch (e) { fdLog("warn", "ai", "raw", { m: e.message }); return false; }
 }
-async function aiGo(id, ids, win) {
+async function aiGo(id, ids, profile, win) {
   const ctl = new AbortController(), sig = ctl.signal, run = aiRun = { ctl }, who = { name: AI_PROV[id].name, model: aiModel(id) }, ai = who.name;
   let cur = "";
   const show = s => { if (sig.aborted) return; $("aiStep").textContent = s; aiTab(win, s); };
@@ -5870,9 +5975,9 @@ async function aiGo(id, ids, win) {
     if (!d) throw new Error(t("ai.noVal"));
     fdLog("info", "ai", "aiStart", { ai, m: who.model, n: d.all.length });
     const sheets = await aiSheets(id, d, c, (a, b) => step("s2", { a, b }));
-    step("s3"); const an = await aiAnalyse(id, d, sheets, c); sig.throwIfAborted();
+    step("s3"); const an = await aiAnalyse(id, d, sheets, c, profile); sig.throwIfAborted();
     who.model = [...new Set([an.by, ...d.all.map(a => sheets[a.id].by)])].filter(Boolean).join(" + "); // the models that really answered
-    step("s4"); const rep = await aiReport(d, sheets, an, who); sig.throwIfAborted();
+    step("s4"); const rep = await aiReport(d, sheets, an, who, profile); sig.throwIfAborted();
     return rep;
   };
   try {

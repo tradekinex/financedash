@@ -288,7 +288,7 @@ The API address and a few advanced options are in the **PRICE API SETTINGS** blo
 - The page may ask for a free [Twelve Data](https://twelvedata.com) key, used only to search for symbols across exchanges. You can skip it.
 - All settings (cities, charts, portfolios, assets, alerts, theme, language…) are stored in the browser. **Settings > Settings backup** exports and imports them as a file.
 - **CSV** on a portfolio, or **Copy all (CSV)** at the top of the Portfolios page, copies the holdings to the clipboard: tab-separated fields, decimal comma, one total per portfolio, and the overall summary as the last line. Paste it into a spreadsheet.
-- **Settings > Opening and closing alerts** notifies you when the exchanges you follow open or close (on by default, at the exact time). Click **Allow notifications** once to receive them outside the page; otherwise they show in the page. The page must stay open.
+- **Settings > Opening and closing alerts** notifies you when the exchanges of the cities on your **Clocks** page open or close (on by default, at the exact time). Untick an exchange to silence it, or tick others under **Other exchanges**. Click **Allow notifications** once to receive them outside the page; otherwise they show in the page. The page must stay open.
 - **Settings > Full reset** erases everything after a confirmation and reopens the page as on first use.
 - **Logs** (side menu) shows every action of the page: API calls with their duration and result, cache hits, refreshes, settings changes and errors. The last 1,000 events are kept in memory only.
 
@@ -297,8 +297,8 @@ The API address and a few advanced options are in the **PRICE API SETTINGS** blo
 The **AI analysis** button of the Portfolios page produces a PDF report in a new tab. You use your own API key: each AI provider bills the analyses to your account. A subscription to the Claude or ChatGPT app does not include API use.
 
 1. In **Settings > AI analysis**, enter the key of one or more AIs. The key is checked at once, without generating anything, and the model list is filled with the models it can use.
-2. Set your investor profile: horizon, risk tolerance and objective. The defaults are 5 to 10 years, moderate and balanced growth.
-3. On the Portfolios page, click **AI analysis**, choose the AI (remembered for next time) and the portfolios (all ticked by default), then **OK**.
+2. Set your investor profile: horizon, risk tolerance and objective. The defaults are 5 to 10 years, moderate and balanced growth. The horizon set here is the one offered when you start an analysis.
+3. On the Portfolios page, click **AI analysis**, choose the AI (only those with a key are listed; remembered for next time), the investment horizon (for this report only) and the portfolios (all ticked by default), then **OK**.
 
 | AI | Default model | Address called |
 |---|---|---|
@@ -342,7 +342,7 @@ If an analysis fails, the asset sheets already received are kept for one hour wh
 
 - The API listens on `127.0.0.1` only and rejects foreign `Host` headers (protection against DNS rebinding).
 - Every request coming from a browser must carry the access key, including requests without an `Origin` header (`<img>` tags, `no-cors` fetches), so a malicious website can't make your browser trigger TradingView calls. Local non-browser programs (curl, scripts) don't need the key.
-- Calls to TradingView are serialised, spaced by 2 seconds and capped per hour, to limit the risk of your IP or account being blocked. The page itself fetches prices one at a time, skips markets that are closed and backs off after failures.
+- Calls to TradingView are serialised, spaced by 2 seconds and capped per hour, to limit the risk of your IP or account being blocked. The page itself fetches prices one at a time, makes no call for a closed market once the last session is in its cache, and stops the refresh when the API doesn't answer or refuses the key.
 - The page uses a strict Content-Security-Policy: only its own script (identified by its hash) can run, and outgoing connections are limited to a list of hosts.
 - The AI keys stay in the browser. Each one is sent only to its own provider, and they are never written to the settings backup.
 - Keep `config.json` out of version control and readable only by you (or administrators and `SYSTEM` on Windows).
@@ -398,6 +398,7 @@ The page's version is shown at the top of **Settings**.
 | Gemini is temporarily unavailable (“high demand”) | All the free models were overloaded despite the automatic retries. Try again later, or choose `gemini-3.5-flash-lite` in the model list: it is often less busy. |
 | The AI doesn't offer the model | Providers rename and retire models. In **Settings > AI analysis**, click **Test** to update the model list, then choose another one. |
 | A series stays empty on the Bonds page | Open **Logs**: the exact API error is shown. Failed series are retried after 30 minutes, or immediately with **Refresh**. |
+| Market closed, but the last session is missing | The page checks it: **Refresh** asks for it again (at most once a minute), and an automatic retry runs every 30 minutes. **Logs** names the asset and the missing day. A day that never comes usually means the exchange was closed or the asset did not trade. |
 | Port 5239 already in use | Change `port` in `config.json` and `url` at the top of `index.html`. |
 | Windows: the scheduled task stops immediately | Read `logs\api.log`. Check that the paths in the task point to the virtual environment's `python.exe` and that Python was installed for all users if the task runs as `SYSTEM`. |
 | Linux: the service stops when you log out | Run `loginctl enable-linger "$USER"`. |
